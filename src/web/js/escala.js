@@ -1,0 +1,372 @@
+(() => {
+"use strict";
+
+/* ===== CONFIGURAÇÃO ===== */
+const CONFIG = {
+  ATUALIZAR_A_CADA_MS: 5 * 60 * 1000,
+  CAIXA: { CXM: "Caixa manhã", CXT: "Caixa tarde", CXN: "Caixa noite" }
+};
+const LS = { nome: "escala:nome", snap: "escala:snapshot", cache: "escala:cache" };
+
+/* ===== UTILIDADES ===== */
+const $ = s => document.querySelector(s);
+const norm = s => (s || "").replace(/\s+/g, " ").trim();
+const plain = s => norm(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const bonito = n => n.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+const hhmm = t => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const fmt = t => new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const MESES = { jan: "Janeiro", fev: "Fevereiro", mar: "Março", abr: "Abril", mai: "Maio", jun: "Junho", jul: "Julho", ago: "Agosto", set: "Setembro", out: "Outubro", nov: "Novembro", dez: "Dezembro" };
+
+/* ===== TIPOS DE TURNO ===== */
+function tipo(v) {
+  if (!v) return "vazio";
+  const u = plain(v);
+  if (u === "f") return "folga";
+  if (/^cx[mtn]$/.test(u)) return "caixa";
+  if (/^\d{1,2}:\d{2}$/.test(u)) return "hora";
+  if (u.startsWith("ferias")) return "ferias";
+  if (u.startsWith("falt")) return "falta";
+  return "outro";
+}
+function curto(v) {
+  const t = tipo(v);
+  if (t === "folga") return { main: "Folga", sub: "" };
+  if (t === "caixa") return { main: v.toUpperCase(), sub: (CONFIG.CAIXA[v.toUpperCase()] || "").replace("Caixa ", "") };
+  return { main: v || "—", sub: "" };
+}
+function longo(v) {
+  const t = tipo(v);
+  if (t === "folga") return "Folga";
+  if (t === "caixa") return CONFIG.CAIXA[v.toUpperCase()] || v;
+  return v || "Sem turno";
+}
+
+/* ===== ESTADO ===== */
+let MES = [], mi = 0;
+let D = null, nomeSel = store.get(LS.nome) || null, aba = "completa", entrou = false;
+let mudancas = [], novoSnap = null, offline = null, atualizado = null, iniciado = false;
+
+const idDe = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+const hojeIdx = () => {
+  const n = new Date();
+  if (MES[mi].id !== idDe(n)) return -1; // o "hoje" só é marcado na aba do próprio mês
+  const s = n.getDate() + "/" + (n.getMonth() + 1);
+  return D.dias.findIndex(d => d.data === s);
+};
+
+/* ===== MUDANÇAS NA ESCALA ===== */
+function mapa(d) {
+  const o = {};
+  d.pessoas.forEach(p => { const m = {}; d.dias.forEach((x, k) => { m[x.data] = p.turnos[k]; }); o[p.nome] = m; });
+  return o;
+}
+function diferencas(antigo, novo) {
+  const out = [];
+  for (const [nome, m] of Object.entries(novo.vals)) {
+    const a = antigo.vals[nome];
+    if (!a) { out.push({ nome, tipo: "novo" }); continue; }
+    for (const [dt, v] of Object.entries(m)) {
+      const o = a[dt] || "";
+      if (o !== (v || "")) out.push({ nome, data: dt, de: o, para: v || "" });
+    }
+  }
+  Object.keys(antigo.vals).forEach(nome => { if (!novo.vals[nome]) out.push({ nome, tipo: "saiu" }); });
+  return out;
+}
+function verificarMudancas() {
+  novoSnap = { mes: D.id, vals: mapa(D) };
+  const ks = LS.snap + ":" + MES[mi].id;
+  const snap = store.get(ks);
+  if (!snap || snap.mes !== novoSnap.mes) { store.set(ks, novoSnap); mudancas = []; return; }
+  mudancas = diferencas(snap, novoSnap);
+}
+const diaTxt = dt => { const d = D.dias.find(x => x.data === dt); return d ? d.sem + " " + d.data : dt; };
+
+function bannerHTML() {
+  if (!mudancas.length) return "";
+  const li = c => c.tipo === "novo" ? `<li><b>${esc(bonito(c.nome))}</b> entrou na escala</li>`
+    : c.tipo === "saiu" ? `<li><b>${esc(bonito(c.nome))}</b> saiu da escala</li>`
+    : `<li><b>${esc(bonito(c.nome))}</b>, ${esc(diaTxt(c.data))}: ${esc(c.de || "vazio")} → <b>${esc(c.para || "vazio")}</b></li>`;
+  const meus = mudancas.filter(c => c.nome === nomeSel);
+  const outros = mudancas.filter(c => c.nome !== nomeSel);
+  return `<section class="aviso" role="status"><h2>Atenção: houve alteração na escala</h2>`
+    + (meus.length ? `<p style="margin:4px 0 0"><b>Mudanças na sua escala:</b></p><ul>${meus.map(li).join("")}</ul>` : "")
+    + (outros.length ? `<details ${meus.length ? "" : "open"}><summary>${meus.length ? "Outras alterações" : "Alterações"} (${outros.length})</summary><ul>${outros.map(li).join("")}</ul></details>` : "")
+    + `<button type="button" id="entendi">Entendi</button></section>`;
+}
+
+/* ===== TELAS DA ESCALA ===== */
+function viewMinha(p) {
+  const hi = hojeIdx();
+  let h = "";
+  if (hi >= 0) {
+    h += `<div class="hoje"><div><small>Hoje, ${esc(D.dias[hi].sem)} ${esc(D.dias[hi].data)}</small><strong>${esc(longo(turno(p, hi)))}</strong></div>`
+      + `<div class="prox" id="prox" data-k="${esc(p.nome + "|" + MES[mi].id)}"><small>Próxima folga</small><b>procurando...</b></div></div>`;
+  }
+  h += `<h2 class="tit">Escala de ${esc(bonito(p.nome))}</h2><div class="cal">`;
+  h += SEMANA.map(s => `<div class="sem">${s}</div>`).join("");
+  h += '<div class="dia vz"></div>'.repeat(Math.max(0, SEMANA.map(plain).indexOf(plain(D.dias[0].sem))));
+  const mesBase = String(+MES[mi].id.slice(5));
+  D.dias.forEach((d, k) => {
+    const v = turno(p, k), t = curto(v), [dd, mm] = d.data.split("/");
+    h += `<div class="dia c-${tipo(v)}${k === hi ? " hj" : ""}" title="${esc(longo(v) + (d.feriado ? " (" + (d.rotulo || "feriado").toLowerCase() + ")" : ""))}">`
+      + `<em class="${d.feriado ? "fer" : ""}">${mm === mesBase ? dd : esc(d.data)}${d.feriado ? " ●" : ""}</em><b>${esc(t.main)}</b><small>${esc(t.sub)}</small></div>`;
+  });
+  return h + "</div>";
+}
+function viewTodos() {
+  const hi = hojeIdx();
+  let h = '<div class="wrap"><table><thead><tr><th class="nm">Funcionário</th>';
+  D.dias.forEach((d, k) => {
+    h += `<th class="${k === hi ? "hj" : ""}"><small>${esc(d.sem)}</small>${esc(d.data)}${d.feriado ? "<i>" + esc((d.rotulo || "feriado").toLowerCase()) + "</i>" : ""}</th>`;
+  });
+  h += "</tr></thead><tbody>";
+  D.pessoas.forEach(p => {
+    h += `<tr class="${p.nome === nomeSel ? "sel" : ""}"><td class="nm">${esc(bonito(p.nome))}</td>`;
+    p.turnos.forEach((_, k) => { const v = turno(p, k); h += `<td class="c-${tipo(v)}${k === hi ? " hj" : ""}">${esc(v) || "·"}</td>`; });
+    h += "</tr>";
+  });
+  return h + "</tbody></table></div>";
+}
+
+function render() {
+  if (!D || !entrou) return;
+  $("#mes").textContent = MES[mi].nome;
+  document.querySelectorAll("#seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.aba === aba)));
+  $("#status").textContent = offline ? "Sem conexão: mostrando a última versão salva em " + fmt(offline) + "."
+    : atualizado ? "Atualizado às " + hhmm(atualizado) + "." : "";
+  $("#avisos").innerHTML = bannerHTML();
+  const p = D.pessoas.find(x => x.nome === nomeSel);
+  $("#conteudo").innerHTML = aba !== "minha" ? viewTodos()
+    : p ? viewMinha(p)
+    : `<section class="nota"><b>${esc(bonito(nomeSel || ""))}</b> não está na escala deste mês. <button type="button" class="link" id="trocar-nome">Escolher outro nome</button></section>`;
+  if (p && aba === "minha" && $("#prox")) atualizarProx(p.nome);
+}
+
+/* ===== JANELA DE BOAS-VINDAS ===== */
+const dlg = $("#dlg"), inp = $("#nome");
+let escolhido = null;
+
+function prepararInicio() {
+  const p = nomeSel ? { nome: nomeSel } : null;
+  $("#dlg-t").textContent = p ? "Olá, " + bonito(p.nome) + "!" : "Bem-vindo à Escala do Posto";
+  $("#b-outro").hidden = !p;
+  if (p) $("#b-outro").textContent = "Não sou " + bonito(p.nome);
+  $("#b-minha").disabled = $("#b-todos").disabled = !D;
+  $("#carr").hidden = !!D;
+}
+function abrirDlg(passo) {
+  if (!dlg.open) dlg.showModal();
+  if (passo === "nome") abrirNome();
+  else { prepararInicio(); $("#p-inicio").hidden = false; $("#p-nome").hidden = true; }
+}
+function abrirNome() {
+  $("#p-inicio").hidden = true; $("#p-nome").hidden = false;
+  inp.value = ""; escolhido = null; $("#erro-nome").textContent = "";
+  $("#enviar").disabled = true;
+  listar("");
+  if (matchMedia("(pointer:fine)").matches) inp.focus();
+}
+function listar(filtro) {
+  const q = plain(filtro);
+  const lista = D.pessoas.filter(p => !q || plain(p.nome).includes(q));
+  $("#opcoes").innerHTML = lista.map(p =>
+    `<li><button type="button" data-nome="${esc(p.nome)}" aria-selected="${escolhido && escolhido.nome === p.nome}">${esc(bonito(p.nome))}</button></li>`).join("");
+  $("#opcoes").hidden = !lista.length;
+  return lista;
+}
+function mostrar(a) {
+  aba = a; entrou = true;
+  $("#seg").hidden = $("#leg").hidden = $("#inicio").hidden = $("#fechar").hidden = false;
+  $("#meses").hidden = MES.length < 2;
+  if (dlg.open) dlg.close();
+  render();
+  window.scrollTo(0, 0);
+}
+
+inp.addEventListener("input", () => {
+  const lista = listar(inp.value);
+  const q = plain(inp.value);
+  escolhido = q ? (D.pessoas.find(p => plain(p.nome) === q) || (lista.length === 1 ? lista[0] : null)) : null;
+  $("#enviar").disabled = !escolhido;
+  $("#erro-nome").textContent = q && !lista.length ? "Nome não encontrado. Confira a grafia ou escolha na lista." : "";
+  if (!q) listar("");
+});
+$("#opcoes").addEventListener("click", e => {
+  const b = e.target.closest("button[data-nome]");
+  if (!b) return;
+  escolhido = D.pessoas.find(p => p.nome === b.dataset.nome);
+  inp.value = bonito(escolhido.nome);
+  $("#erro-nome").textContent = "";
+  $("#enviar").disabled = false;
+  listar("");
+});
+$("#p-nome").addEventListener("submit", e => {
+  e.preventDefault();
+  if (!escolhido) return;
+  nomeSel = escolhido.nome; store.set(LS.nome, nomeSel);
+  mostrar("minha");
+});
+$("#voltar").addEventListener("click", () => abrirDlg("inicio"));
+$("#b-minha").addEventListener("click", () => nomeSel ? mostrar("minha") : abrirNome());
+$("#b-todos").addEventListener("click", () => mostrar("completa"));
+$("#b-outro").addEventListener("click", abrirNome);
+$("#fechar").addEventListener("click", () => dlg.close());
+$("#inicio").addEventListener("click", () => abrirDlg("inicio"));
+dlg.addEventListener("cancel", e => { if (!entrou) e.preventDefault(); });
+
+document.querySelectorAll("#seg button").forEach(b => b.addEventListener("click", () => {
+  if (b.dataset.aba === "minha" && !nomeSel) return abrirDlg("nome");
+  aba = b.dataset.aba; render();
+}));
+document.addEventListener("click", e => {
+  if (e.target.id === "entendi") { store.set(LS.snap + ":" + MES[mi].id, novoSnap); mudancas = []; render(); }
+  if (e.target.id === "tentar") carregar();
+  if (e.target.id === "recarregar") location.reload();
+  if (e.target.id === "trocar-nome") abrirDlg("nome");
+});
+
+/* ===== CARREGAMENTO ===== */
+const DADOS = {}; // escala de cada mês já baixada, por id
+
+async function buscarMes(idx) {
+  const m = MES[idx], kc = LS.cache + ":" + m.id;
+  let novo = null, off = null, falha = null;
+  try {
+    const r = await fetch("/api/escala/" + m.id, { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    novo = await r.json();
+    store.set(kc, { dados: novo, em: Date.now() });
+  } catch (e) {
+    falha = e;
+    const c = store.get(kc);
+    if (c && c.dados) { novo = c.dados; off = c.em; }
+  }
+  if (novo) { novo.em = off || Date.now(); DADOS[m.id] = novo; }
+  return { novo, off, falha };
+}
+
+function valorDia(dados, nome, ds) {
+  if (!dados) return undefined;
+  const k = dados.dias.findIndex(d => d.data === ds), p = dados.pessoas.find(x => x.nome === nome);
+  return k < 0 || !p ? undefined : p.turnos[k];
+}
+// Data completa de um dia ("30/11") de uma aba (id "2026-12"), cuidando da virada de ano.
+function dataDe(ds, id) {
+  const [dd, mm] = ds.split("/").map(Number), [ya, ma] = id.split("-").map(Number);
+  const y = mm - ma > 6 ? ya - 1 : ma - mm > 6 ? ya + 1 : ya;
+  return new Date(y, mm - 1, dd);
+}
+// Dias que aparecem em duas abas (30/11 em Novembro e em Dezembro) valem pela aba do mês mais novo.
+function valorMaisNovo(nome, ds, d) {
+  for (const delta of [1, 0, -1]) {
+    const v = valorDia(DADOS[idDe(new Date(d.getFullYear(), d.getMonth() + delta, 1))], nome, ds);
+    if (v !== undefined) return v;
+  }
+  return undefined;
+}
+// Turno do dia k da aba aberta, já considerando a regra acima.
+function turno(p, k) {
+  const ds = D.dias[k].data;
+  const v = valorMaisNovo(p.nome, ds, dataDe(ds, MES[mi].id));
+  return v === undefined ? p.turnos[k] : v;
+}
+// Procura a próxima folga olhando também os meses seguintes.
+async function proxFolga(nome, ref = new Date()) {
+  const hoje = new Date(ref); hoje.setHours(0, 0, 0, 0);
+  const idHoje = idDe(hoje);
+  const precisa = MES.map((m, i) => i).filter(i => MES[i].id >= idHoje).slice(0, 3);
+  await Promise.all(precisa.map(i => !DADOS[MES[i].id] || Date.now() - DADOS[MES[i].id].em > CONFIG.ATUALIZAR_A_CADA_MS ? buscarMes(i) : null));
+  for (let n = 1; n <= 62; n++) {
+    const d = new Date(hoje); d.setDate(hoje.getDate() + n);
+    const ds = d.getDate() + "/" + (d.getMonth() + 1);
+    const v = valorMaisNovo(nome, ds, d);
+    if (v !== undefined && tipo(v) === "folga") return { sem: SEMANA[d.getDay()], data: ds, n };
+  }
+  return null;
+}
+async function atualizarProx(nome) {
+  const el = $("#prox");
+  if (!el) return;
+  const k = el.dataset.k;
+  const r = await proxFolga(nome);
+  const el2 = $("#prox");
+  if (!el2 || el2.dataset.k !== k) return; // a tela mudou enquanto buscava
+  el2.innerHTML = "<small>Próxima folga</small>" + (r
+    ? `<b>${esc(r.sem)} ${esc(r.data)}</b><small>${r.n === 1 ? "amanhã" : "em " + r.n + " dias"}</small>`
+    : "<b>—</b><small>não encontrada</small>");
+}
+
+async function carregar() {
+  if (!MES.length) return;
+  const idx = mi;
+  const { novo, off, falha } = await buscarMes(idx);
+  if (idx !== mi) return; // a pessoa trocou de mês durante o carregamento
+  if (!novo) {
+    const msg = 'Não foi possível carregar a escala. Verifique a internet. <button type="button" class="link" id="tentar">Tentar de novo</button><br><small>Detalhe técnico: '
+      + esc((falha && falha.message) || falha) + (location.protocol === "file:" ? " (página aberta direto do computador)" : "") + "</small>";
+    if (entrou) $("#conteudo").innerHTML = '<p class="status">' + msg + "</p>";
+    else { $("#carr").hidden = false; $("#carr").innerHTML = msg; }
+    return;
+  }
+  D = novo; offline = off;
+  if (!off) atualizado = Date.now();
+  verificarMudancas();
+  if (!$("#p-inicio").hidden) prepararInicio();
+  render();
+  if (mi + 1 < MES.length) {
+    const j = mi + 1, id = MES[j].id;
+    if (!DADOS[id] || Date.now() - DADOS[id].em > CONFIG.ATUALIZAR_A_CADA_MS)
+      buscarMes(j).then(r => { if (r.novo && idx === mi) render(); });
+  }
+}
+
+/* ===== TROCA DE MÊS ===== */
+function montarMeses() {
+  const sel = $("#mes-sel");
+  sel.innerHTML = MES.map((m, i) => `<option value="${i}">${esc(m.nome)}</option>`).join("");
+  sel.value = mi;
+  $("#mes-ant").disabled = mi <= 0;
+  $("#mes-prox").disabled = mi >= MES.length - 1;
+}
+function trocarMes(i) {
+  if (i < 0 || i >= MES.length || i === mi) return montarMeses();
+  mi = i; D = null; mudancas = []; offline = null; atualizado = null;
+  montarMeses();
+  $("#mes").textContent = MES[mi].nome;
+  $("#avisos").innerHTML = ""; $("#status").textContent = "";
+  $("#conteudo").innerHTML = '<p class="status">Carregando escala...</p>';
+  carregar();
+}
+$("#mes-sel").addEventListener("change", e => trocarMes(+e.target.value));
+$("#mes-ant").addEventListener("click", () => trocarMes(mi - 1));
+$("#mes-prox").addEventListener("click", () => trocarMes(mi + 1));
+
+abrirDlg("inicio");
+(async function iniciar() {
+  try {
+    const r = await fetch("/api/escala/meses", { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    MES = await r.json();
+    if (!MES.length) throw new Error("Nenhum mês cadastrado");
+  } catch (e) {
+    $("#carr").hidden = false;
+    $("#carr").innerHTML = 'Não foi possível carregar a escala. Verifique a internet. <button type="button" class="link" id="recarregar">Tentar de novo</button>';
+    return;
+  }
+  const idAgora = idDe(new Date());
+  mi = MES.findIndex(m => m.id === idAgora);
+  if (mi < 0) { const ant = MES.filter(m => m.id <= idAgora); mi = ant.length ? MES.indexOf(ant[ant.length - 1]) : 0; }
+  montarMeses();
+  $("#mes").textContent = MES[mi].nome;
+  carregar();
+})();
+setInterval(carregar, CONFIG.ATUALIZAR_A_CADA_MS);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(); });
+})();

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escala do Posto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/escala.css">
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo-in">
+    <div>
+      <h1>Escala do Posto</h1>
+      <p id="mes"></p>
+    </div>
+    <button id="inicio" class="btn-top" type="button" hidden>Início</button>
+  </div>
+</header>
+<div class="faixa"></div>
+
+<main>
+  <div class="meses" id="meses" hidden>
+    <button type="button" id="mes-ant" aria-label="Mês anterior">‹</button>
+    <select id="mes-sel" aria-label="Escolher mês"></select>
+    <button type="button" id="mes-prox" aria-label="Próximo mês">›</button>
+  </div>
+  <div class="seg" id="seg" hidden>
+    <button type="button" data-aba="minha">Minha escala</button>
+    <button type="button" data-aba="completa">Escala completa</button>
+  </div>
+  <p id="status" class="status"></p>
+  <div id="avisos"></div>
+  <div id="conteudo"></div>
+  <div class="leg" id="leg" hidden>
+    <div><span class="c-folga">Folga</span>dia de folga</div>
+    <div><span class="c-caixa">CXM</span>caixa manhã</div>
+    <div><span class="c-caixa">CXT</span>caixa tarde</div>
+    <div><span class="c-caixa">CXN</span>caixa noite</div>
+    <div><span>6:00</span>horário de entrada</div>
+    <div><span class="c-ferias">Férias</span></div>
+  </div>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlg-t">
+  <div class="tira"></div>
+  <button id="fechar" class="fechar" type="button" hidden>Fechar</button>
+
+  <div id="p-inicio">
+    <h2 id="dlg-t">Bem-vindo à Escala do Posto</h2>
+    <p>O que você deseja consultar?</p>
+    <div class="botoes">
+      <button id="b-minha" class="grande prim" type="button" disabled>Ver minha escala</button>
+      <button id="b-todos" class="grande sec" type="button" disabled>Ver escala completa</button>
+    </div>
+    <button id="b-outro" class="link" type="button" hidden></button>
+    <p id="carr" class="mini">Carregando escala...</p>
+  </div>
+
+  <form id="p-nome" autocomplete="off" hidden>
+    <h2>Qual é o seu nome?</h2>
+    <label for="nome" class="mini">Digite ou escolha na lista abaixo</label>
+    <input id="nome" type="text" placeholder="Seu nome" style="margin-top:6px">
+    <ul id="opcoes" role="listbox" aria-label="Funcionários"></ul>
+    <p id="erro-nome"></p>
+    <div class="botoes linha">
+      <button type="button" id="voltar" class="grande sec">Voltar</button>
+      <button type="submit" id="enviar" class="grande prim" disabled>Ver minha escala</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/escala.js" defer></script>
+</body>
+</html>
