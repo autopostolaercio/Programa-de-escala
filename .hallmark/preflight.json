@@ -1,0 +1,24 @@
+{
+  "scanned": "2026-12-07",
+  "findings": {
+    "fonts": "Barlow / Barlow Condensed; src/web/index.html:10 and src/web/css/escala.css:1 before redesign",
+    "palette": "Named original yellow #ffc400 and graphite #16181a; original escala.css:2",
+    "framework": "Vanilla HTML/CSS/JavaScript, Node HTTP server, SQLite; package.json:1",
+    "routes": [
+      "/",
+      "/admin/"
+    ],
+    "motion": "No existing motion library"
+  },
+  "preserve": [
+    "Original yellow and graphite",
+    "All routes, identifiers, data handlers and forms",
+    "Existing deletion of .env.example"
+  ],
+  "introduce": [
+    "Shared tokens and base styles",
+    "Responsive attendance ledger",
+    "Calendar hierarchy",
+    "Keyboard accessibility"
+  ]
+}

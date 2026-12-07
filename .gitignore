@@ -4,3 +4,10 @@ data/
 *.db
 *.db-wal
 *.db-shm
+.hallmark/tooling/
+.hallmark/npm-cache/
+.hallmark/screens/
+.hallmark/original-web/
+.hallmark/*.mjs
+.hallmark/ui-results.json
+src/web/**/.hallmark/

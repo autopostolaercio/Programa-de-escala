@@ -1,0 +1,55 @@
+{
+  "scope": "app",
+  "depth": "full",
+  "date": "2026-12-07",
+  "before": {
+    "floor": 56,
+    "reflex": 43
+  },
+  "after": {
+    "floor": 0,
+    "reflex": 0
+  },
+  "render": {
+    "screenshots": 20,
+    "warnings": 2,
+    "review": "Accent warnings dismissed by measured footprint: primary yellow area 440x52 at 1280x800 plus narrow rules, below five percent. Both reports are the same public screen."
+  },
+  "tests": {
+    "project": 14,
+    "browserChecks": 25,
+    "widths": [
+      320,
+      375,
+      1440,
+      1920
+    ],
+    "data": "Isolated in-memory fixture server. No production records changed."
+  },
+  "finishReview": {
+    "method": "in-thread",
+    "findings": [
+      "Navigation placed before content in DOM and visual order",
+      "Login corner specificity corrected",
+      "Folga remains one line at mobile widths"
+    ],
+    "resolved": 3,
+    "oldAdvantage": "Previous calendar showed more weeks above the fold; larger cells now trade density for readability.",
+    "material": "No placeholders or photographs required for these working screens."
+  },
+  "copyChanges": [
+    {
+      "before": "Carregando escala...",
+      "after": "Carregando escala…"
+    },
+    {
+      "before": "Carregando...",
+      "after": "Carregando…"
+    },
+    {
+      "before": "Não encontrei a escala deste dia. Confira se a aba do mês está em config/meses.json.",
+      "after": "A escala deste dia não está disponível. Confira o período selecionado."
+    }
+  ],
+  "preserved": "All routes, forms, field identifiers and data handlers. Server, authentication, schedule rules and database unchanged."
+}

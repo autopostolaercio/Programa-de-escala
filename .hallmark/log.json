@@ -1,0 +1,19 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "theme": "brand",
+  "shape": "app screen",
+  "axes": "light/sans/yellow",
+  "nav": "existing destinations, aligned top navigation",
+  "signature": "monthly shift calendar and attendance ledger",
+  "imagery": "real application UI, no photo slots",
+  "photos": [],
+  "entry": "src/web/index.html",
+  "prompt": "Repaginar por completo o sistema de escala de funcionários e presença do administrador, mantendo o funcionamento.",
+  "waived": [],
+  "review": "in-thread; navigation order and mobile Folga label corrected",
+  "date": "2026-12-07"
+ }
+]
