@@ -1,0 +1,15 @@
+{
+  "name": "programa-de-escala",
+  "version": "0.1.0",
+  "description": "Escala de trabalho do Auto Posto, com painel de administrador para presença, falta e atestado",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server/index.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/server/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "criar-admin": "node --disable-warning=ExperimentalWarning scripts/criar-admin.js",
+    "backup": "node --disable-warning=ExperimentalWarning scripts/backup.js"
+  }
+}
