@@ -32,57 +32,60 @@ let aba = "hoje", dia = hoje(), itens = [], temEscala = true, erro = "", cg = fa
 let eq = { a: hoje().getFullYear(), m: hoje().getMonth() + 1 }, pessoas = [], aberto = null;
 
 /* ===== TELAS ===== */
-const topo = (t, p) => `<div class="tp"><h1>${esc(t)}</h1><p>${esc(p)}</p></div>`;
-const nav = () => `<div class="nav"><button data-a="aba" data-v="hoje" class="${aba === "hoje" ? "on" : ""}">Chamada</button>`
-  + `<button data-a="aba" data-v="equipe" class="${aba === "equipe" ? "on" : ""}">Equipe</button>`
-  + `<a href="/">Escala</a><button data-a="sair">Sair</button></div>`;
+const topo = (t, p) => `<header class="tp"><svg class="app-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-14 4h3m4 0h3m-10 3h3"/></svg><div><h1>${esc(t)}</h1><p>${esc(p)}</p></div></header>`;
+const nav = () => `<nav class="nav" aria-label="Painel administrativo"><button data-a="aba" data-v="hoje" aria-pressed="${aba === "hoje"}" class="${aba === "hoje" ? "on" : ""}">Chamada</button>`
+  + `<button data-a="aba" data-v="equipe" aria-pressed="${aba === "equipe"}" class="${aba === "equipe" ? "on" : ""}">Equipe</button>`
+  + `<a href="/">Escala</a><button data-a="sair">Sair</button></nav>`;
 
 function login(msg) {
   app.innerHTML = topo("Escala do Posto", "Acesso do administrador")
-    + `<form class="card" style="margin:16px 12px"><label>E-mail<input id="em" type="email" autocomplete="username" required></label>`
+    + `<form class="card login-form"><label>E-mail<input id="em" type="email" autocomplete="username" required></label>`
     + `<label>Senha<input id="sn" type="password" autocomplete="current-password" required></label>`
-    + (msg ? `<p class="msg" style="margin:0 0 12px">${esc(msg)}</p>` : "") + `<button class="all">Entrar</button></form>`;
+    + (msg ? `<p class="msg" role="alert">${esc(msg)}</p>` : "") + `<button class="all">Entrar</button></form>`;
 }
 function viewHoje() {
   const total = itens.length, feitos = itens.filter(p => p.situacao).length, faltas = itens.filter(p => p.situacao === "falta").length;
   const eh = dia.getTime() === hoje().getTime();
   let h = topo("Chamada", cap(SEM[dia.getDay()]) + ", " + dia.getDate() + " de " + MESN[dia.getMonth()])
-    + `<div class="bd"><div class="mb"><button data-a="dia" data-d="-1" aria-label="Dia anterior">‹</button>`
+    + nav() + `<div class="bd"><div class="mb"><button data-a="dia" data-d="-1" aria-label="Dia anterior">‹</button>`
     + `<button class="c" data-a="hojebtn">${eh ? "Hoje" : "Voltar para hoje"}</button><button data-a="dia" data-d="1" aria-label="Próximo dia">›</button></div>`;
-  if (erro) h += `<p class="msg">${esc(erro)}</p>`;
-  if (cg) return h + `<p class="vazio">Carregando...</p></div>` + nav();
-  if (!temEscala) return h + `<p class="vazio">Não encontrei a escala deste dia. Confira se a aba do mês está em config/meses.json.</p></div>` + nav();
-  if (!total) return h + `<p class="vazio">Ninguém está escalado para trabalhar neste dia.</p></div>` + nav();
-  h += `<div class="prog"><div class="t"><span>${feitos} de ${total} marcados</span><span style="color:var(--no)">${faltas ? faltas + (faltas > 1 ? " faltas" : " falta") : ""}</span></div>`
-    + `<div class="b"><i style="width:${Math.round(feitos / total * 100)}%"></i></div></div>`
-    + `<div style="padding:10px 12px 12px"><button class="all" data-a="todos" ${feitos === total ? "disabled" : ""}>Marcar quem falta como presente</button></div>`;
+  if (erro) h += `<p class="msg" role="alert">${esc(erro)}</p>`;
+  if (cg) return h + `<p class="vazio loading" role="status">Carregando…</p></div>`;
+  if (!temEscala) return h + `<p class="vazio">A escala deste dia não está disponível. Confira o período selecionado.</p></div>`;
+  if (!total) return h + `<p class="vazio">Ninguém está escalado para trabalhar neste dia.</p></div>`;
+  h += `<div class="chamada-resumo"><div class="prog"><div class="t"><span>${feitos} de ${total} marcados</span><span style="color:var(--no)">${faltas ? faltas + (faltas > 1 ? " faltas" : " falta") : ""}</span></div>`
+    + `<div class="b" role="progressbar" aria-label="Chamada concluída" aria-valuenow="${feitos}" aria-valuemin="0" aria-valuemax="${total}"><i style="width:${Math.round(feitos / total * 100)}%"></i></div></div>`
+    + `<button class="all" data-a="todos" ${feitos === total ? "disabled" : ""}>Marcar quem falta como presente</button></div><div class="registros">`;
   itens.forEach(p => {
-    h += `<div class="card"><div class="rw"><span class="nm">${esc(bonito(p.funcionario))}</span><span class="st ${p.situacao || ""}">${p.situacao ? ROT[p.situacao] + " " + hhmm(p.marcadoEm) : "sem marcação"}</span></div>`
+    h += `<div class="card registro"><div class="rw"><span class="nm">${esc(bonito(p.funcionario))}</span><span class="st ${p.situacao || ""}">${p.situacao ? ROT[p.situacao] + " " + hhmm(p.marcadoEm) : "sem marcação"}</span></div>`
       + `<div class="tn">${p.foraDaEscala ? "Fora da escala neste dia" : esc(turnoTxt(p.turno))}</div><div class="bt">`
       + ["presente", "falta", "atestado"].map(s => `<button data-a="marcar" data-n="${esc(p.funcionario)}" data-s="${s}" aria-pressed="${p.situacao === s}">${ROT[s]}</button>`).join("")
       + `</div></div>`;
   });
-  return h + `</div>` + nav();
+  return h + `</div></div>`;
 }
 function viewEquipe() {
   let h = topo("Equipe", "Faltas e atestados por pessoa")
-    + `<div class="bd"><div class="mb"><button data-a="meseq" data-d="-1" aria-label="Mês anterior">‹</button>`
+    + nav() + `<div class="bd"><div class="mb"><button data-a="meseq" data-d="-1" aria-label="Mês anterior">‹</button>`
     + `<div class="c">${cap(MESN[eq.m - 1])} de ${eq.a}</div><button data-a="meseq" data-d="1" aria-label="Próximo mês">›</button></div>`;
-  if (erro) h += `<p class="msg">${esc(erro)}</p>`;
-  if (cg) return h + `<p class="vazio">Carregando...</p></div>` + nav();
-  if (!pessoas.length) return h + `<p class="vazio">Sem dados neste mês.</p></div>` + nav();
+  if (erro) h += `<p class="msg" role="alert">${esc(erro)}</p>`;
+  if (cg) return h + `<p class="vazio loading" role="status">Carregando…</p></div>`;
+  if (!pessoas.length) return h + `<p class="vazio">Sem dados neste mês.</p></div>`;
+  h += `<div class="registros">`;
   pessoas.forEach(p => {
-    h += `<div class="card"><button class="nm" data-a="ver" data-n="${esc(p.funcionario)}" aria-expanded="${aberto === p.funcionario}">${esc(bonito(p.funcionario))}</button>`
+    h += `<div class="card equipe-registro"><button class="nm" data-a="ver" data-n="${esc(p.funcionario)}" aria-expanded="${aberto === p.funcionario}">${esc(bonito(p.funcionario))}</button>`
       + `<div class="chs"><span class="f">Faltas ${p.faltas}</span><span class="a">Atestado ${p.atestados} ${p.atestados === 1 ? "dia" : "dias"}</span><span class="p">Presenças ${p.presencas}</span></div>`;
     if (aberto === p.funcionario) {
+      h += `<div class="historico">`;
       h += p.registros.length ? p.registros.map(x => {
         const [y, mo, d] = x.data.split("-").map(Number);
         return `<div class="hr"><i>${SEM3[new Date(y, mo - 1, d).getDay()]} ${d}/${mo}</i><span class="st ${x.situacao}">${ROT[x.situacao]}</span></div>`;
       }).join("") : `<p class="st" style="margin:8px 0 0">Nenhuma marcação neste mês.</p>`;
+      h += `</div>`;
     }
     h += `</div>`;
   });
-  return h + `</div>` + nav();
+  return h + `</div></div>`;
 }
 const desenhar = () => { app.innerHTML = aba === "hoje" ? viewHoje() : viewEquipe(); };
 

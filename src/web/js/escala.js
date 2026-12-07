@@ -122,7 +122,7 @@ function viewMinha(p) {
 }
 function viewTodos() {
   const hi = hojeIdx();
-  let h = '<div class="wrap"><table><thead><tr><th class="nm">Funcionário</th>';
+  let h = '<div class="wrap" tabindex="0" role="region" aria-label="Escala completa. Role para consultar todos os dias."><table><caption class="visually-hidden">Escala completa de trabalho</caption><thead><tr><th class="nm" scope="col">Funcionário</th>';
   D.dias.forEach((d, k) => {
     h += `<th class="${k === hi ? "hj" : ""}"><small>${esc(d.sem)}</small>${esc(d.data)}${d.feriado ? "<i>" + esc((d.rotulo || "feriado").toLowerCase()) + "</i>" : ""}</th>`;
   });
@@ -164,9 +164,10 @@ function prepararInicio() {
 function abrirDlg(passo) {
   if (!dlg.open) dlg.showModal();
   if (passo === "nome") abrirNome();
-  else { prepararInicio(); $("#p-inicio").hidden = false; $("#p-nome").hidden = true; }
+  else { prepararInicio(); $("#p-inicio").hidden = false; $("#p-nome").hidden = true; dlg.setAttribute("aria-labelledby", "dlg-t"); }
 }
 function abrirNome() {
+  dlg.setAttribute("aria-labelledby", "nome-t");
   $("#p-inicio").hidden = true; $("#p-nome").hidden = false;
   inp.value = ""; escolhido = null; $("#erro-nome").textContent = "";
   $("#enviar").disabled = true;
