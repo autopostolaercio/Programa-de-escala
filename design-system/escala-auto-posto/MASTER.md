@@ -39,6 +39,7 @@ Verde identifica descanso e presença conforme o contexto; azul identifica caixa
 ## Telas
 
 - Entrada: painel gráfico escuro ao lado das ações de consulta; no celular, composição vertical com ilustração secundária reduzida.
+- Cabeçalho: componente React isolado, marca em duas linhas, atalhos de consulta, identificação da pessoa selecionada e acesso administrativo. Faixa inferior com contexto e data; menu expansível até 900 px, com retorno de foco por Escape. A barra do conteúdo mantém apenas a seleção de período.
 - Consulta pessoal: navegação de mês, resumo calculado para o mês escolhido, turno de hoje, próxima folga e calendário.
 - Equipe: resumo do período e tabela com nomes e cabeçalho fixos dentro de uma região de rolagem acessível pelo teclado.
 - Login: painel de apresentação, campos identificados, estado de envio e erro recuperável, mantendo o e-mail informado.

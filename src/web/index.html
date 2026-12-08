@@ -9,21 +9,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/escala.css">
+<link rel="stylesheet" href="css/header.css">
 </head>
 <body>
 <a class="skip" href="#conteudo">Pular para a escala</a>
 
-<header class="topo">
-  <div class="topo-in">
-    <div class="marca">
-      <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="/icons.svg#calendar"/></svg></span>
-      <div>
-      <h1>Escala do Posto</h1>
-      <p>GESTÃO DE ESCALAS</p>
-      </div>
-    </div>
-    <div class="header-actions"><span class="header-label">Portal da equipe</span><button id="inicio" class="btn-top" type="button" hidden><svg class="icon" aria-hidden="true"><use href="/icons.svg#user"/></svg>Trocar consulta</button></div>
+<header class="site-header" id="site-header">
+  <div class="header-main">
+    <a class="header-brand" href="/"><span class="header-logo"><svg class="icon" aria-hidden="true"><use href="/icons.svg#calendar"/></svg></span><div class="header-wordmark"><span class="header-eyebrow">AUTO POSTO</span><h1 class="header-title">Escala do Posto<span class="header-brand-dot">.</span></h1></div></a>
   </div>
+  <div class="header-context"><div class="header-context-inner"><span class="header-location">Portal da equipe</span></div></div>
 </header>
 
 <main>
@@ -33,14 +28,11 @@
     <span class="period-label"><svg class="icon" aria-hidden="true"><use href="/icons.svg#calendar"/></svg><span id="mes"></span></span>
   </section>
   <div class="toolbar">
+  <span class="toolbar-label"><svg class="icon" aria-hidden="true"><use href="/icons.svg#calendar"/></svg>Período da escala</span>
   <div class="meses" id="meses" hidden>
     <button type="button" id="mes-ant" aria-label="Mês anterior"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
     <select id="mes-sel" aria-label="Escolher mês"></select>
     <button type="button" id="mes-prox" aria-label="Próximo mês"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
-  </div>
-  <div class="seg" id="seg" hidden>
-    <button type="button" data-aba="minha"><svg class="icon" aria-hidden="true"><use href="/icons.svg#user"/></svg>Minha escala</button>
-    <button type="button" data-aba="completa"><svg class="icon" aria-hidden="true"><use href="/icons.svg#grid"/></svg>Escala completa</button>
   </div>
   </div>
   <p id="status" class="status" role="status"></p>
@@ -62,7 +54,18 @@
     <span class="eyebrow">SEU TEMPO BEM PLANEJADO</span>
     <p class="welcome-title">Cada turno. <br>Cada pessoa. <br><span>Tudo em dia.</span></p>
     <p class="welcome-desc">Mais clareza para a rotina.<br>Mais tranquilidade para a equipe.</p>
-    <div class="calendar-art"><div class="art-heading"><svg class="icon"><use href="/icons.svg#calendar"/></svg><span>Sua semana</span><span class="art-dot"></span></div><div class="art-week"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div><div class="art-grid"><i></i><i></i><i></i><i class="art-active"><svg class="icon"><use href="/icons.svg#check"/></svg></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="art-off"></i><i></i></div><div class="art-caption"><span></span>Uma rotina mais organizada</div></div>
+    <div class="calendar-art">
+      <div class="art-heading"><svg class="icon"><use href="/icons.svg#calendar"/></svg><div><strong>Seu calendário</strong><small>Planejamento mensal</small></div></div>
+      <div class="art-week"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
+      <div class="art-grid">
+        <span class="art-empty"></span><span class="art-empty"></span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+        <span>6</span><span>7</span><span class="art-active">8</span><span>9</span><span>10</span><span>11</span><span>12</span>
+        <span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span>
+        <span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span>
+        <span>27</span><span>28</span><span>29</span><span>30</span><span>31</span><span class="art-empty"></span><span class="art-empty"></span>
+      </div>
+      <div class="art-caption">Seus dias, bem planejados.</div>
+    </div>
     <div class="welcome-foot"><svg class="icon"><use href="/icons.svg#users"/></svg>Feito para o dia a dia da nossa equipe</div>
   </aside>
   <div class="dialog-content">
@@ -100,5 +103,6 @@
 <footer class="site-footer"><span>Auto Posto <span aria-hidden="true">·</span> Organização que acompanha você.</span><a href="/admin/"><svg class="icon" aria-hidden="true"><use href="/icons.svg#shield"/></svg>Acesso administrativo</a></footer>
 
 <script src="js/escala.js" defer></script>
+<script src="assets/header.js" defer></script>
 </body>
 </html>

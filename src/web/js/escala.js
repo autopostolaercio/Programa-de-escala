@@ -54,6 +54,13 @@ let MES = [], mi = 0;
 let D = null, nomeSel = store.get(LS.nome) || null, aba = "completa", entrou = false;
 let mudancas = [], novoSnap = null, offline = null, atualizado = null, iniciado = false;
 
+// The React header owns its DOM; the schedule communicates through state and actions.
+function atualizarCabecalho() {
+  const root = $("#site-header");
+  root.dataset.state = JSON.stringify({ ready: !!D, entered: entrou, view: aba, name: nomeSel ? bonito(nomeSel) : null });
+  window.dispatchEvent(new Event("escala:header-state"));
+}
+
 const idDe = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
 const hojeIdx = () => {
   const n = new Date();
@@ -146,11 +153,11 @@ function viewTodos() {
 }
 
 function render() {
+  atualizarCabecalho();
   if (!D || !entrou) return;
   $("#mes").textContent = MES[mi].nome;
   $("#pagina-t").textContent = aba === "minha" ? "Seu mês, organizado." : "A equipe em um só lugar.";
   $("#pagina-sub").textContent = aba === "minha" ? "Confira seus turnos e planeje os dias de descanso." : "Acompanhe os horários e os dias de descanso de toda a equipe.";
-  document.querySelectorAll("#seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.aba === aba)));
   $("#status").textContent = offline ? "Sem conexão: mostrando a última versão salva em " + fmt(offline) + "."
     : atualizado ? "Atualizado às " + hhmm(atualizado) + "." : "";
   $("#status").classList.toggle("offline", !!offline);
@@ -167,6 +174,7 @@ const dlg = $("#dlg"), inp = $("#nome");
 let escolhido = null;
 
 function prepararInicio() {
+  atualizarCabecalho();
   const p = nomeSel ? { nome: nomeSel } : null;
   $("#dlg-t").textContent = p ? "Olá, " + bonito(p.nome) + "!" : "Bem-vindo à Escala do Posto";
   $("#b-outro").hidden = !p;
@@ -199,7 +207,7 @@ function mostrar(a) {
   aba = a; entrou = true;
   document.body.classList.add("entered");
   $("#page-heading").hidden = false;
-  $("#seg").hidden = $("#leg").hidden = $("#inicio").hidden = $("#fechar").hidden = false;
+  $("#leg").hidden = $("#fechar").hidden = false;
   $("#meses").hidden = MES.length < 2;
   if (dlg.open) dlg.close();
   render();
@@ -235,13 +243,14 @@ $("#b-minha").addEventListener("click", () => nomeSel ? mostrar("minha") : abrir
 $("#b-todos").addEventListener("click", () => mostrar("completa"));
 $("#b-outro").addEventListener("click", abrirNome);
 $("#fechar").addEventListener("click", () => dlg.close());
-$("#inicio").addEventListener("click", () => abrirDlg("inicio"));
+window.addEventListener("escala:header-action", event => {
+  if (event.detail === "inicio") return abrirDlg("inicio");
+  if (!D || !["minha", "completa"].includes(event.detail)) return;
+  if (event.detail === "minha" && !nomeSel) return abrirDlg("nome");
+  mostrar(event.detail);
+});
 dlg.addEventListener("cancel", e => { if (!entrou) e.preventDefault(); });
 
-document.querySelectorAll("#seg button").forEach(b => b.addEventListener("click", () => {
-  if (b.dataset.aba === "minha" && !nomeSel) return abrirDlg("nome");
-  aba = b.dataset.aba; render();
-}));
 document.addEventListener("click", e => {
   if (e.target.id === "entendi") { store.set(LS.snap + ":" + MES[mi].id, novoSnap); mudancas = []; render(); }
   if (e.target.id === "tentar") carregar();
@@ -355,6 +364,7 @@ function montarMeses() {
 function trocarMes(i) {
   if (i < 0 || i >= MES.length || i === mi) return montarMeses();
   mi = i; D = null; mudancas = []; offline = null; atualizado = null;
+  atualizarCabecalho();
   montarMeses();
   $("#mes").textContent = MES[mi].nome;
   $("#avisos").innerHTML = ""; $("#status").textContent = "";

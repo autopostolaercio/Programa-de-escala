@@ -1,0 +1,11 @@
+.git
+.agents
+.codex
+.hallmark
+.ui-review
+node_modules
+data
+.env
+.env.*
+src/web/assets
+test

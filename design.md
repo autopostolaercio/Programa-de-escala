@@ -17,8 +17,12 @@ A direção completa está em [design-system/escala-auto-posto/MASTER.md](design
 
 - `src/web/css/tokens.css`: cores, tipografia, espaçamento, raios e sombras.
 - `src/web/css/base.css`: acessibilidade e componentes compartilhados.
+- `src/client/header.jsx`: cabeçalho React, navegação e menu responsivo.
+- `src/web/css/header.css`: marca, navegação, contexto e identificação da consulta.
 - `src/web/css/escala.css`: entrada, consulta, calendário, tabela e diálogo.
 - `src/web/admin/admin.css`: acesso administrativo, chamada e resumo da equipe.
 - `src/web/icons.svg`: ícones vetoriais compartilhados.
 
 As alterações visuais preservam a integração com o Google Planilhas, a autenticação e as regras do servidor.
+
+O cabeçalho usa React de forma isolada. A consulta publica seu estado e recebe ações por eventos; somente o React altera o conteúdo de `#site-header`. O build gera `src/web/assets/header.js`, servido pelo mesmo domínio. Os atalhos de consulta ficam no cabeçalho; a barra do conteúdo controla o mês.

@@ -1,4 +1,5 @@
 node_modules/
+src/web/assets/
 .ui-review/
 data/
 .env
