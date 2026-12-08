@@ -1,4 +1,5 @@
 node_modules/
+.ui-review/
 data/
 .env
 *.db
