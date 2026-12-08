@@ -4,6 +4,8 @@
 /* ===== UTILIDADES ===== */
 const app = document.querySelector("#app");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const icon = name => `<svg class="icon" aria-hidden="true"><use href="/icons.svg#${name}"/></svg>`;
+const stat = (n, label, symbol) => `<div class="stat"><span class="icon-box">${icon(symbol)}</span><div><strong>${n}</strong><small>${label}</small></div></div>`;
 const bonito = n => n.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
 const SEM = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const SEM3 = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -32,16 +34,16 @@ let aba = "hoje", dia = hoje(), itens = [], temEscala = true, erro = "", cg = fa
 let eq = { a: hoje().getFullYear(), m: hoje().getMonth() + 1 }, pessoas = [], aberto = null;
 
 /* ===== TELAS ===== */
-const topo = (t, p) => `<header class="tp"><svg class="app-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-14 4h3m4 0h3m-10 3h3"/></svg><div><h1>${esc(t)}</h1><p>${esc(p)}</p></div></header>`;
-const nav = () => `<nav class="nav" aria-label="Painel administrativo"><button data-a="aba" data-v="hoje" aria-pressed="${aba === "hoje"}" class="${aba === "hoje" ? "on" : ""}">Chamada</button>`
-  + `<button data-a="aba" data-v="equipe" aria-pressed="${aba === "equipe"}" class="${aba === "equipe" ? "on" : ""}">Equipe</button>`
-  + `<a href="/">Escala</a><button data-a="sair">Sair</button></nav>`;
+const topo = (t, p) => `<header class="tp"><span class="admin-brand">${icon("calendar")}</span><div><span class="eyebrow">AUTO POSTO · ADMINISTRAÇÃO</span><h1>${esc(t)}</h1><p>${esc(p)}</p></div><span class="admin-badge">${icon("shield")}Painel administrativo</span></header>`;
+const nav = () => `<nav class="nav" aria-label="Painel administrativo"><button data-a="aba" data-v="hoje" aria-pressed="${aba === "hoje"}" class="${aba === "hoje" ? "on" : ""}">${icon("check")}Chamada</button>`
+  + `<button data-a="aba" data-v="equipe" aria-pressed="${aba === "equipe"}" class="${aba === "equipe" ? "on" : ""}">${icon("users")}Equipe</button>`
+  + `<a href="/">${icon("calendar")}Escala</a><button data-a="sair">${icon("exit")}Sair</button></nav>`;
 
-function login(msg) {
-  app.innerHTML = topo("Escala do Posto", "Acesso do administrador")
-    + `<form class="card login-form"><label>E-mail<input id="em" type="email" autocomplete="username" required></label>`
-    + `<label>Senha<input id="sn" type="password" autocomplete="current-password" required></label>`
-    + (msg ? `<p class="msg" role="alert">${esc(msg)}</p>` : "") + `<button class="all">Entrar</button></form>`;
+function login(msg, email = "") {
+  app.innerHTML = `<header class="login-brand"><span class="admin-brand">${icon("calendar")}</span><span class="eyebrow">ESCALA DO POSTO</span><h1>Uma equipe. <br>Uma rotina <br><span>bem cuidada.</span></h1><p>Organize as presenças e acompanhe sua equipe com clareza, todos os dias.</p><div class="login-features"><span>${icon("check")}Chamada diária</span><span>${icon("users")}Histórico da equipe</span><span>${icon("shield")}Acesso restrito</span></div><a href="/">${icon("back")}Voltar para a escala</a></header>`
+    + `<form class="card login-form"><span class="icon-box">${icon("shield")}</span><span class="eyebrow">ÁREA ADMINISTRATIVA</span><h2>Bom ter você aqui.</h2><p class="login-intro">Entre com sua conta para gerenciar a equipe.</p><label for="em">E-mail<input id="em" type="email" autocomplete="username" placeholder="seu@email.com" value="${esc(email)}" required></label>`
+    + `<label for="sn">Senha<input id="sn" type="password" autocomplete="current-password" placeholder="Digite sua senha" required></label>`
+    + (msg ? `<p class="msg" role="alert">${esc(msg)}</p>` : "") + `<button class="all">Entrar no painel${icon("arrow")}</button><p class="login-note">${icon("info")}Use as credenciais fornecidas pelo responsável pelo posto.</p></form>`;
 }
 function viewHoje() {
   const total = itens.length, feitos = itens.filter(p => p.situacao).length, faltas = itens.filter(p => p.situacao === "falta").length;
@@ -53,9 +55,10 @@ function viewHoje() {
   if (cg) return h + `<p class="vazio loading" role="status">Carregando…</p></div>`;
   if (!temEscala) return h + `<p class="vazio">A escala deste dia não está disponível. Confira o período selecionado.</p></div>`;
   if (!total) return h + `<p class="vazio">Ninguém está escalado para trabalhar neste dia.</p></div>`;
+  h += `<div class="stats" aria-label="Resumo da chamada">${stat(total, "Pessoas na chamada", "users")}${stat(itens.filter(p => p.situacao === "presente").length, "Presenças confirmadas", "check")}${stat(total - feitos, "Aguardando marcação", "clock")}</div>`;
   h += `<div class="chamada-resumo"><div class="prog"><div class="t"><span>${feitos} de ${total} marcados</span><span style="color:var(--no)">${faltas ? faltas + (faltas > 1 ? " faltas" : " falta") : ""}</span></div>`
     + `<div class="b" role="progressbar" aria-label="Chamada concluída" aria-valuenow="${feitos}" aria-valuemin="0" aria-valuemax="${total}"><i style="width:${Math.round(feitos / total * 100)}%"></i></div></div>`
-    + `<button class="all" data-a="todos" ${feitos === total ? "disabled" : ""}>Marcar quem falta como presente</button></div><div class="registros">`;
+    + `<button class="all" data-a="todos" ${feitos === total ? "disabled" : ""}>${icon("check")}Marcar pendentes como presentes</button></div><div class="section-head"><div><h2>Chamada da equipe</h2><p>Selecione a situação de cada pessoa.</p></div><span class="pill">${total} pessoas</span></div><div class="registros">`;
   itens.forEach(p => {
     h += `<div class="card registro"><div class="rw"><span class="nm">${esc(bonito(p.funcionario))}</span><span class="st ${p.situacao || ""}">${p.situacao ? ROT[p.situacao] + " " + hhmm(p.marcadoEm) : "sem marcação"}</span></div>`
       + `<div class="tn">${p.foraDaEscala ? "Fora da escala neste dia" : esc(turnoTxt(p.turno))}</div><div class="bt">`
@@ -71,7 +74,7 @@ function viewEquipe() {
   if (erro) h += `<p class="msg" role="alert">${esc(erro)}</p>`;
   if (cg) return h + `<p class="vazio loading" role="status">Carregando…</p></div>`;
   if (!pessoas.length) return h + `<p class="vazio">Sem dados neste mês.</p></div>`;
-  h += `<div class="registros">`;
+  h += `<div class="stats" aria-label="Resumo da equipe">${stat(pessoas.reduce((n, p) => n + p.presencas, 0), "Presenças no mês", "check")}${stat(pessoas.reduce((n, p) => n + p.faltas, 0), "Faltas no mês", "users")}${stat(pessoas.reduce((n, p) => n + p.atestados, 0), "Dias de atestado", "shield")}</div><div class="section-head"><div><h2>Resumo por pessoa</h2><p>Selecione um nome para consultar o histórico.</p></div><span class="pill">${pessoas.length} pessoas</span></div><div class="registros">`;
   pessoas.forEach(p => {
     h += `<div class="card equipe-registro"><button class="nm" data-a="ver" data-n="${esc(p.funcionario)}" aria-expanded="${aberto === p.funcionario}">${esc(bonito(p.funcionario))}</button>`
       + `<div class="chs"><span class="f">Faltas ${p.faltas}</span><span class="a">Atestado ${p.atestados} ${p.atestados === 1 ? "dia" : "dias"}</span><span class="p">Presenças ${p.presencas}</span></div>`;
@@ -147,9 +150,19 @@ app.addEventListener("click", async e => {
 });
 app.addEventListener("submit", async e => {
   e.preventDefault();
+  const button = e.target.querySelector('button[type="submit"], button.all');
+  if (button.disabled) return;
+  const email = document.querySelector("#em").value.trim();
+  button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  button.textContent = "Entrando…";
   try {
-    await api("POST", "/api/auth/login", { email: document.querySelector("#em").value.trim(), senha: document.querySelector("#sn").value });
-  } catch (err) { return login(err.status === 429 ? err.message : "E-mail ou senha incorretos."); }
+    await api("POST", "/api/auth/login", { email, senha: document.querySelector("#sn").value });
+  } catch (err) {
+    login(err.status === 429 ? err.message : err.status === 401 ? "E-mail ou senha incorretos. Confira os dados e tente novamente." : "Não foi possível entrar. Verifique a conexão e tente novamente.", email);
+    document.querySelector("#sn").focus();
+    return;
+  }
   aba = "hoje"; dia = hoje(); carregarDia();
 });
 document.addEventListener("visibilitychange", () => {
