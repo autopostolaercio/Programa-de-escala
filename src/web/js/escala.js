@@ -244,7 +244,7 @@ $("#b-todos").addEventListener("click", () => mostrar("completa"));
 $("#b-outro").addEventListener("click", abrirNome);
 $("#fechar").addEventListener("click", () => dlg.close());
 window.addEventListener("escala:header-action", event => {
-  if (event.detail === "inicio") return abrirDlg("inicio");
+  if (D && event.detail === "nome") return abrirDlg("nome");
   if (!D || !["minha", "completa"].includes(event.detail)) return;
   if (event.detail === "minha" && !nomeSel) return abrirDlg("nome");
   mostrar(event.detail);

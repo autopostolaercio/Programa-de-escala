@@ -9,15 +9,83 @@ const subscribe = callback => {
 };
 const snapshot = () => root.dataset.state || initialState;
 
+const views = [
+  { id: 'minha', label: 'Minha escala', icon: 'user' },
+  { id: 'completa', label: 'Escala da equipe', icon: 'users' },
+];
+
 function Icon({ name, className = '' }) {
   return <svg className={`icon ${className}`} aria-hidden="true"><use href={`/icons.svg#${name}`} /></svg>;
 }
 
+function ConsultationMenu({ state }) {
+  const [expanded, setExpanded] = useState(false);
+  const disclosure = useRef(null);
+  const trigger = useRef(null);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const dismissOnOutsidePress = event => {
+      if (!disclosure.current?.contains(event.target)) setExpanded(false);
+    };
+    document.addEventListener('pointerdown', dismissOnOutsidePress);
+    return () => document.removeEventListener('pointerdown', dismissOnOutsidePress);
+  }, [expanded]);
+
+  function closeAndRestoreFocus() {
+    trigger.current.focus();
+    setExpanded(false);
+  }
+
+  function navigate(action) {
+    closeAndRestoreFocus();
+    window.dispatchEvent(new CustomEvent('escala:header-action', { detail: action }));
+  }
+
+  const current = views.find(view => view.id === state.view);
+
+  return <div className="consultation-switcher" ref={disclosure} onBlur={event => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(false);
+  }} onKeyDown={event => {
+    if (expanded && event.key === 'Escape') {
+      event.preventDefault();
+      closeAndRestoreFocus();
+    }
+  }}>
+    <button ref={trigger} className="consultation-trigger" type="button" aria-expanded={expanded}
+      aria-controls="header-consultations" onClick={() => setExpanded(value => !value)}>
+      <span className="consultation-trigger-icon"><Icon name={current.icon} /></span>
+      <span className="consultation-trigger-copy">
+        <strong>Consultas</strong>
+        <small>{current.label}</small>
+      </span>
+      <Icon name="chevron-down" className="consultation-chevron" />
+    </button>
+
+    <nav id="header-consultations" className="consultation-panel" aria-label="Consultas da escala" hidden={!expanded}>
+      {views.map(view => <button key={view.id} type="button" className="consultation-option"
+        data-aba={view.id} disabled={!state.ready} aria-current={state.view === view.id ? 'true' : undefined}
+        onClick={() => navigate(view.id)}>
+        <span className="consultation-option-icon"><Icon name={view.icon} /></span>
+        <span className="consultation-option-copy">
+          <strong>{view.label}</strong>
+          {view.id === 'minha' && state.name && <small>{state.name}</small>}
+        </span>
+        {state.view === view.id && <Icon name="check" className="consultation-check" />}
+      </button>)}
+      {state.name && <div className="consultation-secondary">
+        <button className="consultation-option" type="button" disabled={!state.ready} onClick={() => navigate('nome')}>
+          <span className="consultation-option-icon"><Icon name="user" /></span>
+          <span className="consultation-option-copy">Escolher outro nome</span>
+        </button>
+      </div>}
+    </nav>
+  </div>;
+}
+
 function Header() {
   const state = JSON.parse(useSyncExternalStore(subscribe, snapshot));
-  const [expanded, setExpanded] = useState(false);
   const [today, setToday] = useState(() => new Date());
-  const menuButton = useRef(null);
 
   useEffect(() => {
     const updateDate = () => setToday(new Date());
@@ -29,73 +97,22 @@ function Header() {
     };
   }, []);
 
-  useEffect(() => {
-    const desktop = matchMedia('(min-width: 901px)');
-    const closeOnDesktop = () => { if (desktop.matches) setExpanded(false); };
-    desktop.addEventListener('change', closeOnDesktop);
-    return () => desktop.removeEventListener('change', closeOnDesktop);
-  }, []);
-
-  useEffect(() => {
-    if (!expanded) return;
-    const onKeyDown = event => {
-      if (event.key === 'Escape') {
-        setExpanded(false);
-        menuButton.current?.focus();
-      }
-    };
-    const onPointerDown = event => { if (!root.contains(event.target)) setExpanded(false); };
-    document.addEventListener('keydown', onKeyDown);
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('pointerdown', onPointerDown);
-    };
-  }, [expanded]);
-
-  function navigate(action) {
-    // Keep a visible return target when an action opens the existing dialog.
-    if (expanded) menuButton.current?.focus();
-    setExpanded(false);
-    window.dispatchEvent(new CustomEvent('escala:header-action', { detail: action }));
-  }
-
-  const initials = state.name?.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('');
-  const context = !state.entered ? 'Portal da equipe' : state.view === 'minha' ? 'Minha escala' : 'Escala da equipe';
   const dateIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
-  return <>
-    <div className="header-main">
-      <a className="header-brand" href="/" onClick={event => { event.preventDefault(); navigate('inicio'); }} aria-label="Escala do Posto — início">
-        <span className="header-logo"><Icon name="calendar" /><span className="header-logo-detail" /></span>
-        <div className="header-wordmark"><span className="header-eyebrow">AUTO POSTO</span><h1 className="header-title">Escala do Posto<span className="header-brand-dot">.</span></h1></div>
-      </a>
-
-      <button ref={menuButton} className="header-menu-toggle" type="button" aria-expanded={expanded} aria-controls="header-links" aria-label={expanded ? 'Fechar menu de navegação' : 'Abrir menu de navegação'} onClick={() => setExpanded(value => !value)}>
-        <Icon name={expanded ? 'close' : 'menu'} />
-      </button>
-
-      <div id="header-links" className="header-links" data-open={expanded}>
-        <nav className="header-nav" aria-label="Consulta de escalas">
-          <button type="button" data-aba="minha" disabled={!state.ready} aria-pressed={state.entered && state.view === 'minha'} onClick={() => navigate('minha')}><Icon name="user" /><span>Minha escala</span></button>
-          <button type="button" data-aba="completa" disabled={!state.ready} aria-pressed={state.entered && state.view === 'completa'} onClick={() => navigate('completa')}><Icon name="users" /><span>Equipe</span></button>
-        </nav>
-        <div className="header-actions">
-          {state.entered && <button id="inicio" className="header-profile" type="button" onClick={() => navigate('inicio')} aria-label="Trocar consulta">
-            <span className="header-avatar" aria-hidden="true">{initials || <Icon name="user" />}</span>
-            <span className="header-profile-copy"><strong>{state.name || 'Sua consulta'}</strong><small>Trocar consulta</small></span><Icon name="chevron-down" />
-          </button>}
-          <a className="header-admin" href="/admin/"><Icon name="shield" /><span>Administração</span><Icon name="arrow" /></a>
-        </div>
+  return <div className="header-main">
+    <a className="header-brand" href="/">
+      <span className="header-logo"><Icon name="calendar" /></span>
+      <div className="header-wordmark">
+        <span className="header-eyebrow">AUTO POSTO</span>
+        <h1 className="header-title">Escala do Posto<span className="header-brand-dot" aria-hidden="true">.</span></h1>
       </div>
-    </div>
-    <div className="header-context">
-      <div className="header-context-inner">
-        <div className="header-location"><Icon name="grid" /><span>{context}</span><span className="header-context-divider" /><span className="header-motto">Cada turno. Cada pessoa. Tudo em dia.</span></div>
-        <time className="header-date" dateTime={dateIso}><Icon name="calendar" /><span className="header-date-full">{today.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</span><span className="header-date-short">{today.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })}</span></time>
-      </div>
-    </div>
-  </>;
+    </a>
+    <time className="header-date" dateTime={dateIso}>
+      <Icon name="calendar" />
+      <span>{today.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+    </time>
+    {state.entered && <ConsultationMenu state={state} />}
+  </div>;
 }
 
 if (root) createRoot(root).render(<Header />);

@@ -25,4 +25,4 @@ A direção completa está em [design-system/escala-auto-posto/MASTER.md](design
 
 As alterações visuais preservam a integração com o Google Planilhas, a autenticação e as regras do servidor.
 
-O cabeçalho usa React de forma isolada. A consulta publica seu estado e recebe ações por eventos; somente o React altera o conteúdo de `#site-header`. O build gera `src/web/assets/header.js`, servido pelo mesmo domínio. Os atalhos de consulta ficam no cabeçalho; a barra do conteúdo controla o mês.
+O cabeçalho usa React de forma isolada. A consulta publica seu estado e recebe ações por eventos. O React controla o conteúdo de `#site-header`. O build gera `src/web/assets/header.js`, servido pelo mesmo domínio. O menu Consultas aparece após a primeira escolha e mostra suas opções sob demanda. A barra do conteúdo controla o mês e o rodapé concentra o acesso administrativo.
