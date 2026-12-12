@@ -138,7 +138,9 @@ function viewTodos() {
   const hi = hojeIdx();
   const previstos = D.pessoas.reduce((total, p) => total + D.dias.filter((d, k) => ["hora", "caixa"].includes(tipo(turno(p, k)))).length, 0);
   let h = `<div class="stats" aria-label="Resumo do período">${stat(D.pessoas.length, "Pessoas na escala", "users")}${stat(D.dias.length, "Dias no período", "calendar")}${stat(previstos, "Turnos previstos", "clock")}</div>`
-    + `<section class="team-panel"><div class="section-head"><div><h2>Turnos do mês</h2><p>Role a tabela para consultar todos os dias do período.</p></div></div>`
+    + `<section class="team-panel"><div class="section-head"><div><h2>Turnos do mês</h2><p>Role a tabela para consultar todos os dias do período.</p></div>
+      <div class="team-tools"><label>${icon("search")}<input type="search" id="buscar" placeholder="Buscar por nome" aria-label="Buscar por nome"></label></div></div>
+      <p id="resultado" role="status"></p>`
     + '<div class="wrap" tabindex="0" role="region" aria-label="Escala completa. Role para consultar todos os dias."><table><caption class="visually-hidden">Escala completa de trabalho</caption><thead><tr><th class="nm" scope="col">Funcionário</th>';
   D.dias.forEach((d, k) => {
     h += `<th scope="col" class="${k === hi ? "hj" : ""}"><small>${esc(d.sem)}</small>${esc(d.data)}${d.feriado ? "<i>" + esc((d.rotulo || "feriado").toLowerCase()) + "</i>" : ""}</th>`;
@@ -162,11 +164,38 @@ function render() {
   $("#status").classList.toggle("offline", !!offline);
   $("#avisos").innerHTML = bannerHTML();
   const p = D.pessoas.find(x => x.nome === nomeSel);
+  const busca = $("#buscar");
+  const tabela = $(".wrap");
+  const scrollX = tabela?.scrollLeft, scrollY = tabela?.scrollTop;
+  const cursor = busca && document.activeElement === busca ? busca.selectionStart : null;
   $("#conteudo").innerHTML = aba !== "minha" ? viewTodos()
     : p ? viewMinha(p)
     : `<section class="nota"><b>${esc(bonito(nomeSel || ""))}</b> não está na escala deste mês. <button type="button" class="link" id="trocar-nome">Escolher outro nome</button></section>`;
   if (p && aba === "minha" && $("#prox")) atualizarProx(p.nome);
+  if (busca && $("#buscar")) {
+    $("#buscar").value = busca.value;
+    filtrarEquipe(busca.value);
+    $(".wrap").scrollTo(scrollX, scrollY);
+    if (cursor !== null) {
+      $("#buscar").focus({ preventScroll: true });
+      $("#buscar").setSelectionRange(cursor, cursor);
+    }
+  }
 }
+
+function filtrarEquipe(valor) {
+  const q = plain(valor);
+  let total = 0;
+  document.querySelectorAll(".team-panel tbody tr").forEach((linha, i) => {
+    linha.hidden = !plain(D.pessoas[i].nome).includes(q);
+    if (!linha.hidden) total++;
+  });
+  $(".wrap").hidden = !total;
+  $("#resultado").textContent = !q ? "" : total ? `${total} de ${D.pessoas.length} na escala` : "Nenhum nome encontrado.";
+}
+$("#conteudo").addEventListener("input", e => {
+  if (e.target.id === "buscar") filtrarEquipe(e.target.value);
+});
 
 /* ===== ENTRADA E ESCOLHA DO NOME ===== */
 const dlg = $("#dlg"), inp = $("#nome");
