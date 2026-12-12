@@ -3,6 +3,9 @@ src/web/assets/
 .ui-review/
 data/
 .env
+.dev.vars*
+!.dev.vars.example
+.wrangler/
 *.db
 *.db-wal
 *.db-shm
