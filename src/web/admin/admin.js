@@ -34,14 +34,14 @@ let aba = "hoje", dia = hoje(), itens = [], temEscala = true, erro = "", cg = fa
 let eq = { a: hoje().getFullYear(), m: hoje().getMonth() + 1 }, pessoas = [], aberto = null;
 
 /* ===== TELAS ===== */
-const topo = (t, p) => `<header class="tp"><span class="admin-brand">${icon("calendar")}</span><div><span class="eyebrow">AUTO POSTO · ADMINISTRAÇÃO</span><h1>${esc(t)}</h1><p>${esc(p)}</p></div><span class="admin-badge">${icon("shield")}Painel administrativo</span></header>`;
+const topo = (t, p) => `<header class="tp"><span class="admin-brand">${icon("brand")}</span><div><span class="eyebrow">AUTO POSTO · ADMINISTRAÇÃO</span><h1>${esc(t)}</h1><p>${esc(p)}</p></div><span class="admin-badge">${icon("shield")}Painel administrativo</span></header>`;
 const nav = () => `<nav class="nav" aria-label="Painel administrativo"><button data-a="aba" data-v="hoje" aria-pressed="${aba === "hoje"}" class="${aba === "hoje" ? "on" : ""}">${icon("check")}Chamada</button>`
   + `<button data-a="aba" data-v="equipe" aria-pressed="${aba === "equipe"}" class="${aba === "equipe" ? "on" : ""}">${icon("users")}Equipe</button>`
   + `<a href="/">${icon("calendar")}Escala</a><button data-a="sair">${icon("exit")}Sair</button></nav>`;
 
 function login(msg, email = "") {
-  app.innerHTML = `<header class="login-brand"><span class="admin-brand">${icon("calendar")}</span><span class="eyebrow">ESCALA DO POSTO</span><h1>Uma equipe. <br>Uma rotina <br><span>bem cuidada.</span></h1><p>Organize as presenças e acompanhe sua equipe com clareza, todos os dias.</p><div class="login-features"><span>${icon("check")}Chamada diária</span><span>${icon("users")}Histórico da equipe</span><span>${icon("shield")}Acesso restrito</span></div><a href="/">${icon("back")}Voltar para a escala</a></header>`
-    + `<form class="card login-form"><span class="icon-box">${icon("shield")}</span><span class="eyebrow">ÁREA ADMINISTRATIVA</span><h2>Bom ter você aqui.</h2><p class="login-intro">Entre com sua conta para gerenciar a equipe.</p><label for="em">E-mail<input id="em" type="email" autocomplete="username" placeholder="seu@email.com" value="${esc(email)}" required></label>`
+  app.innerHTML = `<header class="login-brand"><span class="admin-brand">${icon("brand")}</span><span class="eyebrow">ESCALA DO POSTO</span><h1>Gestão da <span>equipe.</span></h1><a href="/">${icon("back")}Voltar para a escala</a></header>`
+    + `<form class="card login-form"><span class="icon-box">${icon("shield")}</span><span class="eyebrow">ÁREA ADMINISTRATIVA</span><h2>Acessar o painel</h2><p class="login-intro">Registre presenças e consulte o histórico da equipe.</p><label for="em">E-mail<input id="em" type="email" autocomplete="username" placeholder="seu@email.com" value="${esc(email)}" required></label>`
     + `<label for="sn">Senha<input id="sn" type="password" autocomplete="current-password" placeholder="Digite sua senha" required></label>`
     + (msg ? `<p class="msg" role="alert">${esc(msg)}</p>` : "") + `<button class="all">Entrar no painel${icon("arrow")}</button><p class="login-note">${icon("info")}Use as credenciais fornecidas pelo responsável pelo posto.</p></form>`;
 }
