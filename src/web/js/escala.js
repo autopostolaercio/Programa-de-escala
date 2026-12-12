@@ -36,6 +36,7 @@ function tipo(v) {
   if (u.startsWith("falt")) return "falta";
   return "outro";
 }
+const trabalha = v => ["hora", "caixa", "outro"].includes(tipo(v));
 function curto(v) {
   const t = tipo(v);
   if (t === "folga") return { main: "Folga", sub: "" };
@@ -111,39 +112,41 @@ function bannerHTML() {
 }
 
 /* ===== TELAS DA ESCALA ===== */
+const botaoDia = `<button class="ver-dia" type="button" data-dia="hoje">${icon("users")}Equipe por dia</button>`;
+
 function viewMinha(p) {
   const hi = hojeIdx();
-  const turnos = D.dias.map((d, k) => ({ data: dataDe(d.data, MES[mi].id), tipo: tipo(turno(p, k)) }))
+  const turnos = D.dias.map((d, k) => ({ data: dataDe(d.data, MES[mi].id), valor: turno(p, k) }))
     .filter(d => idDe(d.data) === MES[mi].id);
   let h = `<div class="stats" aria-label="Resumo do mês">`
-    + stat(turnos.filter(d => ["hora", "caixa"].includes(d.tipo)).length, "Dias de trabalho", "clock")
-    + stat(turnos.filter(d => d.tipo === "folga").length, "Dias de folga", "sun")
-    + stat(turnos.filter(d => d.tipo === "ferias").length, "Dias de férias", "calendar") + `</div>`;
+    + stat(turnos.filter(d => trabalha(d.valor)).length, "Dias de trabalho", "clock")
+    + stat(turnos.filter(d => tipo(d.valor) === "folga").length, "Dias de folga", "sun")
+    + stat(turnos.filter(d => tipo(d.valor) === "ferias").length, "Dias de férias", "calendar") + `</div>`;
   if (hi >= 0) {
     h += `<div class="hoje"><div class="today-shift"><span class="today-icon">${icon("clock")}</span><div><small>SEU TURNO HOJE · ${esc(D.dias[hi].data)}</small><strong>${esc(longo(turno(p, hi)))}</strong><span class="today-description">${esc(D.dias[hi].sem)} · ${esc(bonito(p.nome))}</span></div></div>`
       + `<div class="prox" id="prox" data-k="${esc(p.nome + "|" + MES[mi].id)}"><small>Próxima folga</small><b>procurando...</b></div></div>`;
   }
-  h += `<section class="calendar-panel"><div class="section-head"><div><h2 class="tit">Escala de ${esc(bonito(p.nome))}</h2><p>Seus horários, dia a dia.</p></div><span class="pill">${icon("calendar")}Calendário</span></div><div class="cal">`;
+  h += `<section class="calendar-panel"><div class="section-head"><div><h2 class="tit">Escala de ${esc(bonito(p.nome))}</h2><p>Selecione uma data para ver a equipe do dia.</p></div>${botaoDia}</div><div class="cal">`;
   h += SEMANA.map(s => `<div class="sem">${s}</div>`).join("");
   h += '<div class="dia vz"></div>'.repeat(Math.max(0, SEMANA.map(plain).indexOf(plain(D.dias[0].sem))));
   const mesBase = String(+MES[mi].id.slice(5));
   D.dias.forEach((d, k) => {
     const v = turno(p, k), t = curto(v), [dd, mm] = d.data.split("/");
-    h += `<div class="dia c-${tipo(v)}${k === hi ? " hj" : ""}" ${k === hi ? 'aria-current="date"' : ''} aria-label="${esc(d.sem + ' ' + d.data + ': ' + longo(v) + (d.feriado ? ', ' + (d.rotulo || 'feriado') : ''))}" title="${esc(longo(v) + (d.feriado ? " (" + (d.rotulo || "feriado").toLowerCase() + ")" : ""))}">`
-      + `<em class="${d.feriado ? "fer" : ""}">${mm === mesBase ? dd : esc(d.data)}${d.feriado ? " ●" : ""}</em><b>${esc(t.main)}</b><small>${esc(t.sub)}</small></div>`;
+    h += `<button type="button" data-dia="${k}" class="dia c-${tipo(v)}${k === hi ? " hj" : ""}" ${k === hi ? 'aria-current="date"' : ''} aria-label="${esc(d.sem + ' ' + d.data + ': ' + longo(v) + (d.feriado ? ', ' + (d.rotulo || 'feriado') : ''))}" title="${esc(longo(v) + (d.feriado ? " (" + (d.rotulo || "feriado").toLowerCase() + ")" : ""))}">`
+      + `<em class="${d.feriado ? "fer" : ""}">${mm === mesBase ? dd : esc(d.data)}${d.feriado ? " ●" : ""}</em><b>${esc(t.main)}</b><small>${esc(t.sub)}</small></button>`;
   });
   return h + "</div></section>";
 }
 function viewTodos() {
   const hi = hojeIdx();
-  const previstos = D.pessoas.reduce((total, p) => total + D.dias.filter((d, k) => ["hora", "caixa"].includes(tipo(turno(p, k)))).length, 0);
+  const previstos = D.pessoas.reduce((total, p) => total + D.dias.filter((d, k) => trabalha(turno(p, k))).length, 0);
   let h = `<div class="stats" aria-label="Resumo do período">${stat(D.pessoas.length, "Pessoas na escala", "users")}${stat(D.dias.length, "Dias no período", "calendar")}${stat(previstos, "Turnos previstos", "clock")}</div>`
-    + `<section class="team-panel"><div class="section-head"><div><h2>Turnos do mês</h2><p>Role a tabela para consultar todos os dias do período.</p></div>
-      <div class="team-tools"><label>${icon("search")}<input type="search" id="buscar" placeholder="Buscar por nome" aria-label="Buscar por nome"></label></div></div>
+    + `<section class="team-panel"><div class="section-head"><div><h2>Turnos do mês</h2><p>Selecione uma data para ver a equipe do dia.</p></div>
+      <div class="team-tools"><label>${icon("search")}<input type="search" id="buscar" placeholder="Buscar por nome" aria-label="Buscar por nome"></label>${botaoDia}</div></div>
       <p id="resultado" role="status"></p>`
     + '<div class="wrap" tabindex="0" role="region" aria-label="Escala completa. Role para consultar todos os dias."><table><caption class="visually-hidden">Escala completa de trabalho</caption><thead><tr><th class="nm" scope="col">Funcionário</th>';
   D.dias.forEach((d, k) => {
-    h += `<th scope="col" class="${k === hi ? "hj" : ""}"><small>${esc(d.sem)}</small>${esc(d.data)}${d.feriado ? "<i>" + esc((d.rotulo || "feriado").toLowerCase()) + "</i>" : ""}</th>`;
+    h += `<th scope="col" class="${k === hi ? "hj" : ""}"><button type="button" data-dia="${k}"><small>${esc(d.sem)}</small>${esc(d.data)}${d.feriado ? "<i>" + esc((d.rotulo || "feriado").toLowerCase()) + "</i>" : ""}</button></th>`;
   });
   h += "</tr></thead><tbody>";
   D.pessoas.forEach(p => {
@@ -168,6 +171,7 @@ function render() {
   const tabela = $(".wrap");
   const scrollX = tabela?.scrollLeft, scrollY = tabela?.scrollTop;
   const cursor = busca && document.activeElement === busca ? busca.selectionStart : null;
+  const focoDia = document.activeElement?.dataset.dia;
   $("#conteudo").innerHTML = aba !== "minha" ? viewTodos()
     : p ? viewMinha(p)
     : `<section class="nota"><b>${esc(bonito(nomeSel || ""))}</b> não está na escala deste mês. <button type="button" class="link" id="trocar-nome">Escolher outro nome</button></section>`;
@@ -181,6 +185,8 @@ function render() {
       $("#buscar").setSelectionRange(cursor, cursor);
     }
   }
+  if (focoDia) $(`[data-dia="${focoDia}"]`)?.focus({ preventScroll: true });
+  if ($("#equipe-dia").open) exibirDia($("#dia-sel").value);
 }
 
 function filtrarEquipe(valor) {
@@ -195,6 +201,48 @@ function filtrarEquipe(valor) {
 }
 $("#conteudo").addEventListener("input", e => {
   if (e.target.id === "buscar") filtrarEquipe(e.target.value);
+});
+
+/* ===== CONSULTA DIÁRIA ===== */
+function exibirDia(data) {
+  let k = D.dias.findIndex(d => d.data === data);
+  if (k < 0) k = hojeIdx();
+  if (k < 0) k = Math.max(0, D.dias.findIndex(d => idDe(dataDe(d.data, D.id)) === D.id));
+  const dia = D.dias[k];
+  const sel = $("#dia-sel");
+  sel.innerHTML = D.dias.map(d => `<option value="${esc(d.data)}">${esc(d.sem)} · ${esc(d.data)}</option>`).join("");
+  sel.selectedIndex = k;
+  $("#dia-ant").disabled = k === 0;
+  $("#dia-prox").disabled = k === D.dias.length - 1;
+  const pessoas = D.pessoas.map(p => ({ nome: p.nome, valor: turno(p, k) }));
+  const ativos = pessoas.filter(p => trabalha(p.valor)).length;
+  const folgas = pessoas.filter(p => tipo(p.valor) === "folga").length;
+  $("#dia-resumo").textContent = [
+    k === hojeIdx() && "Hoje",
+    dia.feriado && (dia.rotulo || "Feriado"),
+    ativos + (ativos === 1 ? " escalado" : " escalados"),
+    folgas + " de folga"
+  ].filter(Boolean).join(" · ");
+  pessoas.sort((a, b) => Number(trabalha(b.valor)) - Number(trabalha(a.valor))
+    || a.valor.localeCompare(b.valor, "pt-BR", { numeric: true }) || a.nome.localeCompare(b.nome, "pt-BR"));
+  $("#dia-lista").innerHTML = pessoas.map(p => `<li>
+    <span class="person-initial" aria-hidden="true">${esc(p.nome.charAt(0))}</span>
+    <span>${esc(bonito(p.nome))}</span>
+    <b class="c-${tipo(p.valor)}">${esc(longo(p.valor))}</b></li>`).join("");
+}
+function mudarDia(data) {
+  exibirDia(data);
+  $("#dia-lista").scrollTop = 0;
+}
+$("#dia-ant").addEventListener("click", () => mudarDia(D.dias[$("#dia-sel").selectedIndex - 1].data));
+$("#dia-prox").addEventListener("click", () => mudarDia(D.dias[$("#dia-sel").selectedIndex + 1].data));
+$("#dia-sel").addEventListener("change", e => mudarDia(e.target.value));
+$("#dia-fechar").addEventListener("click", () => $("#equipe-dia").close());
+$("#conteudo").addEventListener("click", e => {
+  const alvo = e.target.closest("[data-dia]");
+  if (!alvo) return;
+  mudarDia(D.dias[alvo.dataset.dia]?.data);
+  $("#equipe-dia").showModal();
 });
 
 /* ===== ENTRADA E ESCOLHA DO NOME ===== */

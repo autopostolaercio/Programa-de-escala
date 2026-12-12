@@ -60,6 +60,20 @@
   </div>
 </main>
 
+<dialog id="equipe-dia" aria-labelledby="dia-t">
+  <div class="dia-topo">
+    <h2 id="dia-t">Equipe por dia</h2>
+    <button type="button" id="dia-fechar" aria-label="Fechar"><svg class="icon" aria-hidden="true"><use href="/icons.svg#close"/></svg></button>
+  </div>
+  <div class="meses">
+    <button type="button" id="dia-ant" aria-label="Dia anterior"><svg class="icon" aria-hidden="true"><use href="/icons.svg#back"/></svg></button>
+    <select id="dia-sel" aria-label="Escolher dia"></select>
+    <button type="button" id="dia-prox" aria-label="Próximo dia"><svg class="icon" aria-hidden="true"><use href="/icons.svg#arrow"/></svg></button>
+  </div>
+  <p id="dia-resumo" role="status"></p>
+  <ul id="dia-lista" tabindex="0" aria-labelledby="dia-t"></ul>
+</dialog>
+
 <dialog id="dlg" aria-labelledby="nome-t">
   <form class="dialog-content" id="p-nome" autocomplete="off">
     <span class="eyebrow">Minha escala</span>

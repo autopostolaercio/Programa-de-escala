@@ -90,7 +90,25 @@ dialog h2 { font-size: 30px; line-height: 1.3; max-width: 19ch; margin: 12px 0; 
 #opcoes button[aria-pressed=true] { background: var(--color-yellow-bg); font-weight: 600; }
 #erro-nome { min-height: 22px; margin: 8px 0 0; color: var(--vermelho); font-size: 14px; }
 /* Consulta da equipe */
-.team-tools, .team-tools label { display: flex; align-items: center; }
+.ver-dia, .team-tools, .team-tools label, .dia-topo, #dia-fechar, #dia-lista li {
+  display: flex;
+  align-items: center;
+}
+.ver-dia {
+  flex: none;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  min-height: 46px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--asfalto);
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ver-dia .icon { color: var(--amarelo); }
+.ver-dia:hover { background: #243953; }
 .team-tools { gap: 12px; }
 .team-tools label { position: relative; }
 .team-tools label .icon { position: absolute; left: 12px; color: var(--mut); pointer-events: none; }
@@ -104,6 +122,31 @@ dialog h2 { font-size: 30px; line-height: 1.3; max-width: 19ch; margin: 12px 0; 
   font-size: 14px;
 }
 #resultado:not(:empty) { margin-bottom: 16px; font-size: 14px; color: var(--mut); }
+button.dia { text-align: left; }
+button.dia:hover { border-color: var(--color-focus); }
+thead th:not(.nm) { padding: 0; }
+th button { display: block; color: inherit; width: 100%; min-height: 64px; background: transparent; border: none; }
+th button:is(:hover, :focus-visible) { background: var(--color-yellow-bg); outline-offset: -3px; }
+#equipe-dia[open] {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  gap: 16px;
+  max-height: min(740px, 92dvh);
+}
+.dia-topo { justify-content: space-between; }
+.dia-topo h2 { font-size: 24px; margin: 0; }
+#dia-fechar { justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--bg); color: inherit; border: 0; }
+#dia-fechar:hover { background: var(--color-paper-3); }
+#equipe-dia .meses { flex: none; }
+#dia-sel { flex: 1; text-align: center; font-size: 16px; padding: 4px; }
+#dia-resumo { font-size: 14px; font-weight: 600; color: var(--color-ink-2); }
+#dia-lista { list-style: none; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; min-height: 66px; }
+#dia-lista li { padding: 12px 0; border-top: 1px solid var(--line); font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+#dia-lista li span:nth-child(2) { flex: 1; }
+#dia-lista b { font-size: 12px; border-radius: 6px; padding: 6px 10px; max-width: 45%; margin-left: 8px; }
+#dia-lista .c-hora { background: var(--color-yellow-bg); }
+
 @media (max-width: 900px) {
   .page-heading { gap: 16px; }
   .team-panel .section-head { flex-wrap: wrap; }
@@ -130,6 +173,8 @@ dialog h2 { font-size: 30px; line-height: 1.3; max-width: 19ch; margin: 12px 0; 
   .team-tools { flex: auto; }
   .section-head, .team-tools { flex-direction: column; align-items: stretch; gap: 12px; }
   #buscar { width: 100%; font-size: 16px; }
+  #equipe-dia[open] { padding: 16px; gap: 12px; }
+  #dia-lista .person-initial { display: none; }
   .cal { gap: 4px; }
   .sem { padding: 0 4px 8px; font-size: 10px; text-align: center; }
   .dia { min-height: 82px; padding: 8px 3px; border-radius: 6px; }
