@@ -22,8 +22,8 @@ const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
+
 const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
-const MESES = { jan: "Janeiro", fev: "Fevereiro", mar: "Março", abr: "Abril", mai: "Maio", jun: "Junho", jul: "Julho", ago: "Agosto", set: "Setembro", out: "Outubro", nov: "Novembro", dez: "Dezembro" };
 
 /* ===== TIPOS DE TURNO ===== */
 function tipo(v) {
@@ -52,7 +52,7 @@ function longo(v) {
 /* ===== ESTADO ===== */
 let MES = [], mi = 0;
 let D = null, nomeSel = store.get(LS.nome) || null, aba = "completa", entrou = false;
-let mudancas = [], novoSnap = null, offline = null, atualizado = null, iniciado = false;
+let mudancas = [], novoSnap = null, offline = null, atualizado = null;
 
 // The React header owns its DOM; the schedule communicates through state and actions.
 function atualizarCabecalho() {
@@ -138,7 +138,7 @@ function viewTodos() {
   const hi = hojeIdx();
   const previstos = D.pessoas.reduce((total, p) => total + D.dias.filter((d, k) => ["hora", "caixa"].includes(tipo(turno(p, k)))).length, 0);
   let h = `<div class="stats" aria-label="Resumo do período">${stat(D.pessoas.length, "Pessoas na escala", "users")}${stat(D.dias.length, "Dias no período", "calendar")}${stat(previstos, "Turnos previstos", "clock")}</div>`
-    + `<section class="team-panel"><div class="section-head"><div><h2>Escala da equipe</h2><p>Role a tabela para consultar todos os dias do período.</p></div><span class="pill">${icon("users")}Equipe</span></div>`
+    + `<section class="team-panel"><div class="section-head"><div><h2>Turnos do mês</h2><p>Role a tabela para consultar todos os dias do período.</p></div></div>`
     + '<div class="wrap" tabindex="0" role="region" aria-label="Escala completa. Role para consultar todos os dias."><table><caption class="visually-hidden">Escala completa de trabalho</caption><thead><tr><th class="nm" scope="col">Funcionário</th>';
   D.dias.forEach((d, k) => {
     h += `<th scope="col" class="${k === hi ? "hj" : ""}"><small>${esc(d.sem)}</small>${esc(d.data)}${d.feriado ? "<i>" + esc((d.rotulo || "feriado").toLowerCase()) + "</i>" : ""}</th>`;
@@ -156,8 +156,7 @@ function render() {
   atualizarCabecalho();
   if (!D || !entrou) return;
   $("#mes").textContent = MES[mi].nome;
-  $("#pagina-t").textContent = aba === "minha" ? "Seu mês, organizado." : "A equipe em um só lugar.";
-  $("#pagina-sub").textContent = aba === "minha" ? "Confira seus turnos e planeje os dias de descanso." : "Acompanhe os horários e os dias de descanso de toda a equipe.";
+  $("#pagina-t").textContent = aba === "minha" ? "Minha escala" : "Escala da equipe";
   $("#status").textContent = offline ? "Sem conexão: mostrando a última versão salva em " + fmt(offline) + "."
     : atualizado ? "Atualizado às " + hhmm(atualizado) + "." : "";
   $("#status").classList.toggle("offline", !!offline);
@@ -169,31 +168,28 @@ function render() {
   if (p && aba === "minha" && $("#prox")) atualizarProx(p.nome);
 }
 
-/* ===== JANELA DE BOAS-VINDAS ===== */
+/* ===== ENTRADA E ESCOLHA DO NOME ===== */
 const dlg = $("#dlg"), inp = $("#nome");
 let escolhido = null;
 
 function prepararInicio() {
-  atualizarCabecalho();
-  const p = nomeSel ? { nome: nomeSel } : null;
-  $("#dlg-t").textContent = p ? "Olá, " + bonito(p.nome) + "!" : "Bem-vindo à Escala do Posto";
-  $("#b-outro").hidden = !p;
-  if (p) $("#b-outro").textContent = "Não sou " + bonito(p.nome);
+  if (nomeSel) {
+    $("#intro").textContent = "Olá, " + bonito(nomeSel) + "! Confira seus turnos, folgas e os horários da equipe.";
+    $("#b-outro").hidden = !D;
+    $("#b-outro").textContent = "Escolher outro nome";
+  }
   $("#b-minha").disabled = $("#b-todos").disabled = !D;
   $("#carr").hidden = !!D;
-}
-function abrirDlg(passo) {
-  if (!dlg.open) entrou ? dlg.showModal() : dlg.show();
-  if (passo === "nome") abrirNome();
-  else { prepararInicio(); $("#p-inicio").hidden = false; $("#p-nome").hidden = true; dlg.setAttribute("aria-labelledby", "dlg-t"); }
+  $("#sync").textContent = offline ? "Cópia salva em " + fmt(offline)
+    : atualizado ? "Escala atualizada às " + hhmm(atualizado) : "";
+  $("#sync").classList.toggle("offline", !!offline);
 }
 function abrirNome() {
-  dlg.setAttribute("aria-labelledby", "nome-t");
-  $("#p-inicio").hidden = true; $("#p-nome").hidden = false;
   inp.value = ""; escolhido = null; $("#erro-nome").textContent = "";
   $("#enviar").disabled = true;
   listar("");
-  if (matchMedia("(pointer:fine)").matches) inp.focus();
+  dlg.showModal();
+  if (matchMedia("(pointer: fine)").matches) inp.focus();
 }
 function listar(filtro) {
   const q = plain(filtro);
@@ -207,8 +203,10 @@ function mostrar(a) {
   aba = a; entrou = true;
   document.body.classList.add("entered");
   $("#page-heading").hidden = false;
-  $("#leg").hidden = $("#fechar").hidden = false;
+  $("#leg").hidden = false;
+  $("#p-inicio").hidden = true;
   $("#meses").hidden = MES.length < 2;
+  $("#periodo").hidden = MES.length > 1;
   if (dlg.open) dlg.close();
   render();
   window.scrollTo(0, 0);
@@ -231,6 +229,7 @@ $("#opcoes").addEventListener("click", e => {
   $("#erro-nome").textContent = "";
   $("#enviar").disabled = false;
   listar("");
+  $("#enviar").focus({ preventScroll: true });
 });
 $("#p-nome").addEventListener("submit", e => {
   e.preventDefault();
@@ -238,24 +237,24 @@ $("#p-nome").addEventListener("submit", e => {
   nomeSel = escolhido.nome; store.set(LS.nome, nomeSel);
   mostrar("minha");
 });
-$("#voltar").addEventListener("click", () => abrirDlg("inicio"));
+$("#voltar").addEventListener("click", () => dlg.close());
 $("#b-minha").addEventListener("click", () => nomeSel ? mostrar("minha") : abrirNome());
 $("#b-todos").addEventListener("click", () => mostrar("completa"));
 $("#b-outro").addEventListener("click", abrirNome);
-$("#fechar").addEventListener("click", () => dlg.close());
+
 window.addEventListener("escala:header-action", event => {
-  if (D && event.detail === "nome") return abrirDlg("nome");
+  if (D && event.detail === "nome") return abrirNome();
   if (!D || !["minha", "completa"].includes(event.detail)) return;
-  if (event.detail === "minha" && !nomeSel) return abrirDlg("nome");
+  if (event.detail === "minha" && !nomeSel) return abrirNome();
   mostrar(event.detail);
 });
-dlg.addEventListener("cancel", e => { if (!entrou) e.preventDefault(); });
+
 
 document.addEventListener("click", e => {
   if (e.target.id === "entendi") { store.set(LS.snap + ":" + MES[mi].id, novoSnap); mudancas = []; render(); }
   if (e.target.id === "tentar") carregar();
   if (e.target.id === "recarregar") location.reload();
-  if (e.target.id === "trocar-nome") abrirDlg("nome");
+  if (e.target.id === "trocar-nome") abrirNome();
 });
 
 /* ===== CARREGAMENTO ===== */
@@ -342,9 +341,9 @@ async function carregar() {
     return;
   }
   D = novo; offline = off;
-  if (!off) atualizado = Date.now();
+  if (!off) atualizado = novo.atualizadoEm || Date.now();
   verificarMudancas();
-  if (!$("#p-inicio").hidden) prepararInicio();
+  if (!entrou) prepararInicio();
   render();
   if (mi + 1 < MES.length) {
     const j = mi + 1, id = MES[j].id;
@@ -356,7 +355,7 @@ async function carregar() {
 /* ===== TROCA DE MÊS ===== */
 function montarMeses() {
   const sel = $("#mes-sel");
-  sel.innerHTML = MES.map((m, i) => `<option value="${i}">${esc(m.nome)}</option>`).join("");
+  sel.innerHTML = MES.map((m, i) => `<option value="${i}">${esc(m.nome.charAt(0).toUpperCase() + m.nome.slice(1))}</option>`).join("");
   sel.value = mi;
   $("#mes-ant").disabled = mi <= 0;
   $("#mes-prox").disabled = mi >= MES.length - 1;
@@ -375,7 +374,7 @@ $("#mes-sel").addEventListener("change", e => trocarMes(+e.target.value));
 $("#mes-ant").addEventListener("click", () => trocarMes(mi - 1));
 $("#mes-prox").addEventListener("click", () => trocarMes(mi + 1));
 
-abrirDlg("inicio");
+prepararInicio();
 (async function iniciar() {
   try {
     const r = await fetch("/api/escala/meses", { cache: "no-store" });

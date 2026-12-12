@@ -89,7 +89,7 @@ function Header() {
 
   useEffect(() => {
     const updateDate = () => setToday(new Date());
-    const timer = setInterval(updateDate, 60_000);
+    const timer = setInterval(updateDate, 10_000);
     document.addEventListener('visibilitychange', updateDate);
     return () => {
       clearInterval(timer);
@@ -101,15 +101,13 @@ function Header() {
 
   return <div className="header-main">
     <a className="header-brand" href="/">
-      <span className="header-logo"><Icon name="calendar" /></span>
-      <div className="header-wordmark">
-        <span className="header-eyebrow">AUTO POSTO</span>
-        <h1 className="header-title">Escala do Posto<span className="header-brand-dot" aria-hidden="true">.</span></h1>
-      </div>
+      <svg className="brand-mark" aria-hidden="true"><use href="/icons.svg#brand" /></svg>
+      <h1 className="header-title">Escala do Posto</h1>
     </a>
     <time className="header-date" dateTime={dateIso}>
       <Icon name="calendar" />
       <span>{today.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+      <strong><Icon name="clock" />{today.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</strong>
     </time>
     {state.entered && <ConsultationMenu state={state} />}
   </div>;

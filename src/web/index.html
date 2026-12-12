@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/marca.svg">
 <title>Escala do Posto</title>
 <meta name="description" content="Consulte sua escala de trabalho, os turnos da equipe e sua próxima folga.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,31 +11,42 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/escala.css">
 <link rel="stylesheet" href="css/header.css">
+<link rel="stylesheet" href="css/entrada.css">
 </head>
 <body>
-<a class="skip" href="#conteudo">Pular para a escala</a>
+<a class="skip" href="#principal">Pular para a escala</a>
 
 <header class="site-header" id="site-header">
   <div class="header-main">
-    <a class="header-brand" href="/"><span class="header-logo"><svg class="icon" aria-hidden="true"><use href="/icons.svg#calendar"/></svg></span><div class="header-wordmark"><span class="header-eyebrow">AUTO POSTO</span><h1 class="header-title">Escala do Posto<span class="header-brand-dot">.</span></h1></div></a>
+    <a class="header-brand" href="/"><svg class="brand-mark" aria-hidden="true"><use href="/icons.svg#brand"/></svg><h1 class="header-title">Escala do Posto</h1></a>
   </div>
 </header>
 
-<main>
+<main id="principal" tabindex="-1">
   <noscript><p class="noscript">Ative o JavaScript do navegador para consultar a escala.</p></noscript>
-  <section class="page-heading" id="page-heading" hidden>
-    <div><span class="eyebrow">Planejamento da equipe</span><h2 id="pagina-t">Sua escala, em um só lugar.</h2><p id="pagina-sub">Confira os turnos e organize seus próximos dias.</p></div>
-    <span class="period-label"><svg class="icon" aria-hidden="true"><use href="/icons.svg#calendar"/></svg><span id="mes"></span></span>
+  <section id="p-inicio" aria-labelledby="titulo-inicio">
+    <span class="eyebrow">Portal da equipe</span>
+    <h2 id="titulo-inicio">Sua escala,<br><span>sempre à mão.</span></h2>
+    <p id="intro">Consulte seus turnos, confira as próximas folgas e veja os horários da equipe.</p>
+    <div class="botoes">
+      <button id="b-minha" class="grande prim" type="button" disabled><svg class="icon" aria-hidden="true"><use href="/icons.svg#user"/></svg>Minha escala<svg class="icon end-icon" aria-hidden="true"><use href="/icons.svg#arrow"/></svg></button>
+      <button id="b-todos" class="grande sec" type="button" disabled><svg class="icon" aria-hidden="true"><use href="/icons.svg#users"/></svg>Escala da equipe</button>
+    </div>
+    <button id="b-outro" class="link" type="button" hidden></button>
+    <p id="carr" role="status">Carregando escala…</p>
   </section>
-  <div class="toolbar">
-  <span class="toolbar-label"><svg class="icon" aria-hidden="true"><use href="/icons.svg#calendar"/></svg>Período da escala</span>
-  <div class="meses" id="meses" hidden>
-    <button type="button" id="mes-ant" aria-label="Mês anterior"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
-    <select id="mes-sel" aria-label="Escolher mês"></select>
-    <button type="button" id="mes-prox" aria-label="Próximo mês"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
-  </div>
-  </div>
-  <p id="status" class="status" role="status"></p>
+  <section class="page-heading" id="page-heading" hidden>
+    <div>
+      <h2 id="pagina-t"></h2>
+      <p id="status" class="status" role="status"></p>
+    </div>
+    <span class="period-label" id="periodo" hidden><svg class="icon" aria-hidden="true"><use href="/icons.svg#calendar"/></svg><span id="mes"></span></span>
+    <div class="meses" id="meses" hidden>
+      <button type="button" id="mes-ant" aria-label="Mês anterior"><svg class="icon" aria-hidden="true"><use href="/icons.svg#back"/></svg></button>
+      <select id="mes-sel" aria-label="Escolher mês"></select>
+      <button type="button" id="mes-prox" aria-label="Próximo mês"><svg class="icon" aria-hidden="true"><use href="/icons.svg#arrow"/></svg></button>
+    </div>
+  </section>
   <div id="avisos"></div>
   <div id="conteudo" tabindex="-1"></div>
   <div class="leg" id="leg" hidden>
@@ -48,46 +60,11 @@
   </div>
 </main>
 
-<dialog id="dlg" aria-labelledby="dlg-t">
-  <aside class="welcome-art" aria-hidden="true">
-    <span class="eyebrow">SEU TEMPO BEM PLANEJADO</span>
-    <p class="welcome-title">Cada turno. <br>Cada pessoa. <br><span>Tudo em dia.</span></p>
-    <p class="welcome-desc">Mais clareza para a rotina.<br>Mais tranquilidade para a equipe.</p>
-    <div class="calendar-art">
-      <div class="art-heading"><svg class="icon"><use href="/icons.svg#calendar"/></svg><div><strong>Seu calendário</strong><small>Planejamento mensal</small></div></div>
-      <div class="art-week"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
-      <div class="art-grid">
-        <span class="art-empty"></span><span class="art-empty"></span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
-        <span>6</span><span>7</span><span class="art-active">8</span><span>9</span><span>10</span><span>11</span><span>12</span>
-        <span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span>
-        <span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span>
-        <span>27</span><span>28</span><span>29</span><span>30</span><span>31</span><span class="art-empty"></span><span class="art-empty"></span>
-      </div>
-      <div class="art-caption">Seus dias, bem planejados.</div>
-    </div>
-    <div class="welcome-foot"><svg class="icon"><use href="/icons.svg#users"/></svg>Feito para o dia a dia da nossa equipe</div>
-  </aside>
-  <div class="dialog-content">
-  <button id="fechar" class="fechar" type="button" hidden>Fechar</button>
-
-  <div id="p-inicio">
-    <span class="dialog-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#calendar"/></svg></span>
-    <span class="eyebrow">PORTAL DA EQUIPE</span>
-    <h2 id="dlg-t">Bem-vindo à Escala do Posto</h2>
-    <p>Seus turnos e suas folgas sempre à mão. Escolha como deseja consultar.</p>
-    <div class="botoes">
-      <button id="b-minha" class="grande prim" type="button" disabled><svg class="icon" aria-hidden="true"><use href="/icons.svg#user"/></svg>Ver minha escala<svg class="icon end-icon" aria-hidden="true"><use href="/icons.svg#arrow"/></svg></button>
-      <button id="b-todos" class="grande sec" type="button" disabled><svg class="icon" aria-hidden="true"><use href="/icons.svg#users"/></svg>Ver escala completa<svg class="icon end-icon" aria-hidden="true"><use href="/icons.svg#arrow"/></svg></button>
-    </div>
-    <button id="b-outro" class="link" type="button" hidden></button>
-    <p id="carr" class="mini" role="status">Carregando escala…</p>
-    <div class="welcome-hint"><svg class="icon" aria-hidden="true"><use href="/icons.svg#info"/></svg><span>Não precisa de senha. Basta escolher seu nome.</span></div>
-  </div>
-
-  <form id="p-nome" autocomplete="off" hidden>
-    <span class="eyebrow">SUA ESCALA PERSONALIZADA</span>
-    <h2 id="nome-t">Qual é o seu nome?</h2>
-    <label for="nome" class="mini">Digite ou escolha na lista abaixo</label>
+<dialog id="dlg" aria-labelledby="nome-t">
+  <form class="dialog-content" id="p-nome" autocomplete="off">
+    <span class="eyebrow">Minha escala</span>
+    <h2 id="nome-t" tabindex="-1">Qual é o seu nome?</h2>
+    <label for="nome" class="mini">Digite ou escolha na lista. Seu nome ficará salvo neste dispositivo.</label>
     <input id="nome" type="text" placeholder="Seu nome" aria-describedby="erro-nome">
     <ul id="opcoes" aria-label="Funcionários"></ul>
     <p id="erro-nome" role="status"></p>
@@ -96,10 +73,9 @@
       <button type="submit" id="enviar" class="grande prim" disabled>Ver minha escala</button>
     </div>
   </form>
-  </div>
 </dialog>
 
-<footer class="site-footer"><span>Auto Posto</span><a class="footer-admin" href="/admin/"><svg class="icon" aria-hidden="true"><use href="/icons.svg#shield"/></svg>Acesso administrativo</a></footer>
+<footer class="site-footer"><span id="sync"></span><a class="footer-admin" href="/admin/"><svg class="icon" aria-hidden="true"><use href="/icons.svg#shield"/></svg>Acesso administrativo</a></footer>
 
 <script src="js/escala.js" defer></script>
 <script src="assets/header.js" defer></script>
