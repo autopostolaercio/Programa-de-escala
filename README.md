@@ -13,6 +13,8 @@ src/server/              back-end (Node.js, sem dependências externas)
   usuarios.js, auth.js   administradores, senhas (scrypt) e sessão
   db.js, migrations/     banco SQLite e migrações em ordem (001_..., 002_...)
 src/client/header.jsx    cabeçalho React e navegação responsiva
+functions/api/           API de produção no Cloudflare Pages
+supabase/migrations/     tabelas, permissões e transações do PostgreSQL
 src/web/                 front-end
   index.html, css/, js/  página dos funcionários
   admin/                 painel do administrador
@@ -56,9 +58,63 @@ Administrador: `GET /api/chamada?data=AAAA-MM-DD`, `PUT /api/presencas`, `POST /
 
 ## Colocar no ar
 
-O GitHub Pages só hospeda páginas estáticas e não roda este servidor. Opções: serviços como Railway, Fly.io ou Render (com um volume/disco persistente para o banco, em geral pago, confira os preços atuais), um servidor VPS, ou um computador do posto ligado o dia todo. O `Dockerfile` serve para qualquer uma delas. Sem disco persistente, o banco é apagado a cada novo deploy.
+O ambiente de produção usa **Cloudflare Pages + Supabase**. O Pages entrega as telas e executa a API de `functions/api/`. O Supabase guarda presenças e histórico no PostgreSQL e autentica os administradores. O Google Planilhas continua como fonte da escala pública.
 
-O Dockerfile instala as dependências e compila o React em uma etapa separada; a imagem final recebe o bundle pronto. Em hospedagem sem Docker, use `npm ci --include=dev` e `npm run build` durante o build, e `node src/server/index.js` como comando de inicialização.
+### 1. Preparar o Supabase
+
+1. Crie um projeto no Supabase e execute [a migração inicial](supabase/migrations/20261209000000_escala.sql) inteira no **SQL Editor**. Ela cria as tabelas, as políticas de acesso e a função transacional usada para marcar presença.
+2. Em **Authentication**, mantenha o acesso por e-mail e senha, desative o cadastro público e o login anônimo. Em **Users**, adicione o administrador com senha forte e confirme o e-mail no cadastro manual.
+3. Copie o UUID do usuário criado e execute no SQL Editor, trocando os valores de exemplo:
+
+   ```sql
+   insert into public.escala_administradores (usuario_id, nome)
+   values ('UUID-DO-USUARIO', 'Nome do administrador');
+   ```
+
+Uma conta do Supabase só consegue usar o painel depois de receber essa permissão. Para bloquear um administrador sem perder o vínculo com o histórico, marque `ativo` como `false` na tabela `escala_administradores`. A sessão no Pages dura o tempo configurado para o token no Supabase e pede novo login ao expirar.
+
+### 2. Decidir se o banco antigo será importado
+
+Uma instalação nova pode começar com as tabelas vazias. Se houver registros reais no SQLite, gere o SQL abaixo e importe antes de abrir o painel para uso em produção:
+
+```powershell
+npm.cmd run exportar:supabase
+```
+
+O comando lê `data/escala.db` e grava `data/importar-supabase.sql`, ignorado pelo Git. Também aceita um caminho de origem depois de `--`. Crie no Supabase os administradores vinculados aos registros com os mesmos e-mails do SQLite. Execute o SQL gerado no SQL Editor e confira as contagens antes de excluir a cópia temporária. A importação preserva datas, marcações e histórico em uma transação, aborta se faltar o vínculo de um administrador ou se o destino já contiver registros. As senhas são definidas no Supabase e seus hashes não entram na exportação.
+
+### 3. Configurar o Cloudflare Pages
+
+Em **Workers & Pages**, crie um projeto **Pages** conectado ao repositório Git. O diretório `functions/` deve estar na raiz do projeto, no mesmo nível de `package.json`.
+
+| Opção | Valor |
+| --- | --- |
+| Branch de produção | `master` |
+| Preset de framework | Nenhum |
+| Diretório raiz | Raiz do repositório |
+| Comando de build | `npm run build` |
+| Diretório de saída | `src/web` |
+| `NODE_VERSION` | `22` |
+| `SUPABASE_URL` | URL do projeto Supabase |
+| `SUPABASE_PUBLISHABLE_KEY` | Chave do Supabase que começa com `sb_publishable_` |
+
+Configure as duas variáveis do Supabase em **Settings → Variables and Secrets**, no ambiente **Production**. O Pages usa a chave publicável e o token de cada administrador com as políticas do banco. Não use `service_role` ou `sb_secret_`. Se habilitar previews com API, use um projeto Supabase de teste separado. Faça um novo deploy caso configure variáveis depois do primeiro build.
+
+O Dockerfile e os comandos `npm start`, `npm run criar-admin` e `npm run backup` continuam disponíveis para o modo local legado com SQLite. Eles não fazem parte da configuração do Pages.
+
+### 4. Validar antes de divulgar a URL
+
+1. Abra `/api/saude` e confirme o JSON `{"ok":true}`. Ele verifica se a Function está respondendo e se a configuração tem o formato esperado.
+2. Confira a escala real e a troca de mês. A saúde da API não comprova que o Google Planilhas ou o Supabase estão acessíveis.
+3. Em uma aba anônima, confira que `/api/auth/eu` retorna `401`. Entre em `/admin/` com o administrador provisionado e confira chamada, resumo e histórico. Para testar marcações com dados fictícios, use um projeto Supabase de teste, pois desfazer a marcação ainda deixa histórico.
+4. Em cada virada de mês, publique a nova aba em TSV e atualize `config/meses.json`. O acesso à escala pública expõe nomes e turnos. Confirme que esse acesso é adequado à equipe antes de divulgar o endereço.
+
+Para validar o Pages na sua máquina com um Supabase de teste, copie `.dev.vars.example` para `.dev.vars`, preencha com o projeto de teste e execute:
+
+```powershell
+npm.cmd run build
+npx.cmd wrangler pages dev src/web
+```
 
 ## Backup
 

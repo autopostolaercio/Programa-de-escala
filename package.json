@@ -14,6 +14,7 @@
     "dev": "node scripts/dev.mjs",
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
     "criar-admin": "node --disable-warning=ExperimentalWarning scripts/criar-admin.js",
+    "exportar:supabase": "node --disable-warning=ExperimentalWarning scripts/exportar-sqlite-supabase.js",
     "backup": "node --disable-warning=ExperimentalWarning scripts/backup.js"
   },
   "dependencies": {
