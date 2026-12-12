@@ -51,8 +51,8 @@
   text-align: start;
 }
 .consultation-trigger:hover, .consultation-trigger[aria-expanded='true'] {
-  border-color: rgb(255 196 0 / 55%);
-  background: rgb(255 196 0 / 8%);
+  border-color: rgb(255 204 25 / 55%);
+  background: rgb(255 204 25 / 8%);
 }
 .consultation-trigger-icon {
   display: grid;
@@ -61,7 +61,7 @@
   height: 34px;
   flex: none;
   border-radius: 8px;
-  background: rgb(255 196 0 / 12%);
+  background: rgb(255 204 25 / 12%);
   color: var(--amarelo);
 }
 .consultation-trigger-icon .icon { width: 17px; height: 17px; }

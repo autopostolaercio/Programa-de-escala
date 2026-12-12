@@ -18,13 +18,13 @@ body:not(.entered)::before {
   z-index: -1;
   inset: 0;
   background:
-    linear-gradient(90deg, #0b1523 3%, #0b1523f5 24%, #0b1523dc 39%, transparent 60%),
-    linear-gradient(0deg, #0b1523 1%, transparent 20%),
+    linear-gradient(90deg, var(--asfalto) 3%, rgb(0 45 37 / 96%) 24%, rgb(0 45 37 / 86%) 39%, transparent 60%),
+    linear-gradient(0deg, var(--asfalto) 1%, transparent 20%),
     url("../posto.svg") right center / 100% auto no-repeat;
 }
 body:not(.entered) .site-header { background: none; }
 body:not(.entered) .header-main { min-height: 112px; }
-body:not(.entered) .header-date { color: #e0e7f0; font-size: 14px; }
+body:not(.entered) .header-date { color: #e4f4ed; font-size: 14px; }
 .header-date .icon { color: var(--amarelo); }
 body:not(.entered) main {
   width: 100%;
@@ -53,27 +53,27 @@ body:not(.entered) main {
 #intro {
   font-size: clamp(16px, 1.3vw, 19px);
   line-height: 1.65;
-  color: #c5cdd9;
+  color: #cde3db;
   max-width: min(38vw, 435px);
   overflow-wrap: anywhere;
 }
 #p-inicio .botoes { display: flex; gap: 14px; margin-top: 36px; }
 #p-inicio .grande { font-size: 15px; min-height: 60px; width: auto; padding-inline: 24px; border-radius: 14px; }
-#p-inicio .prim { color: var(--asfalto); box-shadow: 0 6px 26px #ffbb001a; }
-#p-inicio .prim:hover:not(:disabled) { background: #ffdb61; border-color: #ffdb61; box-shadow: 0 6px 26px #ffbb0038; }
+#p-inicio .prim { color: var(--asfalto); box-shadow: 0 6px 26px #ffcc191a; }
+#p-inicio .prim:hover:not(:disabled) { background: #ffdd60; border-color: #ffdd60; box-shadow: 0 6px 26px #ffcc1938; }
 #p-inicio .end-icon { margin-left: 10px; width: 18px; transition: transform var(--dur-short); }
 #p-inicio .prim:hover .end-icon { transform: translateX(4px); }
-#p-inicio .sec { color: white; background: #1a2739db; border-color: #ffffff45; }
-#p-inicio .sec:hover:not(:disabled) { background: #2a394e; border-color: #ffffff85; }
+#p-inicio .sec { color: white; background: #0b5546db; border-color: #ffffff45; }
+#p-inicio .sec:hover:not(:disabled) { background: #00664f; border-color: #ffffff85; }
 #p-inicio .link { color: inherit; }
-#carr { margin-top: 16px; color: #dae2ef; font-size: 14px; }
+#carr { margin-top: 16px; color: #daeee7; font-size: 14px; }
 #carr small { overflow-wrap: anywhere; }
 #carr:has(.link) { padding: 12px 16px; background: var(--asfalto); border-radius: 14px; }
 body:not(.entered) .site-footer {
   width: 100%;
   margin: 0 auto;
   padding-block: 20px 28px;
-  color: #b8c3d2;
+  color: var(--color-muted-on-dark);
   font-size: 13px;
 }
 body:not(.entered) .footer-admin { border: none; padding-inline: 0; font-weight: 500; }
@@ -90,7 +90,7 @@ body:not(.entered) .footer-admin:hover { color: white; text-decoration: underlin
 #sync.offline::before { background: var(--amarelo); box-shadow: none; }
 body.entered #sync { display: none; }
 .entered .footer-admin { margin-left: auto; }
-dialog { --color-focus: #996600; }
+dialog { --color-focus: var(--color-brand); }
 @media (prefers-reduced-motion: no-preference) {
   #p-inicio > :is(.eyebrow, h2, #intro, .botoes) { animation: entrada .65s var(--ease-out) backwards; }
   #p-inicio h2 { animation-delay: 70ms; }
@@ -109,7 +109,7 @@ dialog { --color-focus: #996600; }
   body:not(.entered) { --gutter: clamp(20px, 6vw, 40px); }
   body:not(.entered)::before {
     background:
-      linear-gradient(0deg, #0b1523 0%, transparent 21%, transparent 63%, #0b1523 86%) bottom / 100% 111vw no-repeat,
+      linear-gradient(0deg, var(--asfalto) 0%, transparent 21%, transparent 63%, var(--asfalto) 86%) bottom / 100% 111vw no-repeat,
       url("../posto.svg") right bottom -6vw / 185% auto no-repeat;
   }
   body:not(.entered) .header-main { min-height: 76px; }

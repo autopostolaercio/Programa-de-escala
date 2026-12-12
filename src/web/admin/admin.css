@@ -4,7 +4,7 @@
 body { font-variant-numeric: tabular-nums; border-top: 4px solid var(--y); }
 .ph { display: flex; flex-direction: column; min-height: calc(100dvh - 4px); max-width: var(--container); padding: 32px var(--gutter); margin-inline: auto; }
 .tp { display: flex; align-items: center; gap: 20px; padding: 12px 0 32px; }
-.admin-brand { width: 52px; height: 52px; display: grid; place-items: center; flex: none; border-radius: 14px; background: var(--ink); color: var(--y); }
+.admin-brand { width: 52px; height: 52px; display: grid; place-items: center; flex: none; border-radius: 14px; background: var(--color-brand); color: var(--y); }
 .admin-brand .icon { width: 28px; height: 28px; }
 .tp h1 { margin-top: 8px; font-size: 32px; line-height: 1.2; max-width: none; }
 .tp p { margin-top: 8px; color: var(--mut); font-size: 14px; }
@@ -13,7 +13,7 @@ body { font-variant-numeric: tabular-nums; border-top: 4px solid var(--y); }
 .nav { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); margin-bottom: 28px; box-shadow: var(--shadow-card); }
 .nav button, .nav a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 20px; border: 0; border-radius: 9px; background: transparent; color: var(--mut); font-size: 13px; font-weight: 600; text-decoration: none; }
 .nav button:hover, .nav a:hover { background: var(--color-paper-2); color: var(--ink); }
-.nav .on { background: var(--ink); color: var(--color-on-dark); }
+.nav .on { background: var(--asfalto); color: var(--color-on-dark); }
 .nav .on .icon { color: var(--y); }
 .nav .on:hover { background: var(--color-ink-2); color: var(--color-on-dark); }
 .nav a { margin-left: auto; }
@@ -28,7 +28,7 @@ body { font-variant-numeric: tabular-nums; border-top: 4px solid var(--y); }
 .prog .t { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 13px; font-weight: 600; }
 .prog .b { height: 8px; margin-top: 12px; background: var(--color-paper-3); border-radius: 4px; }
 .prog .b i { display: block; height: 100%; background: var(--ok); border-radius: inherit; }
-.all { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 12px 20px; border: 0; border-radius: var(--radius-input); background: var(--y); color: var(--ink); font-size: 13px; font-weight: 700; }
+.all { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 12px 20px; border: 0; border-radius: var(--radius-input); background: var(--y); color: var(--color-accent-ink); font-size: 13px; font-weight: 700; }
 .all:hover:not(:disabled) { background: var(--color-accent-hover); }
 .registros { border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
 .card { background: var(--card); padding: 24px; border-bottom: 1px solid var(--line); }
@@ -68,7 +68,7 @@ input { display: block; width: 100%; height: 52px; margin-top: 8px; padding: 12p
 .hr { display: flex; align-items: center; gap: 24px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 13px; }
 .hr i { width: 88px; font-style: normal; font-weight: 600; }
 .ph:has(.login-form) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: center; gap: 0; max-width: 1120px; padding-block: 48px; }
-.login-brand { display: flex; flex-direction: column; align-items: flex-start; padding: 48px; background: linear-gradient(#0b1523 28%, transparent 51%, transparent 76%, #0b1523 96%), url("../posto.svg") right bottom / 178% auto no-repeat #0b1523; color: var(--color-on-dark); border-radius: 24px 0 0 24px; }
+.login-brand { display: flex; flex-direction: column; align-items: flex-start; padding: 48px; background: linear-gradient(var(--asfalto) 28%, transparent 51%, transparent 76%, var(--asfalto) 96%), url("../posto.svg") right bottom / 178% auto no-repeat var(--asfalto); color: var(--color-on-dark); border-radius: 24px 0 0 24px; }
 .login-brand .admin-brand { background: transparent; color: var(--y); margin-bottom: 12px; width: 42px; }
 .login-brand .admin-brand .icon { width: 42px; height: 32px; }
 .login-brand > .eyebrow { color: var(--color-muted-on-dark); font-size: 10px; }
@@ -116,7 +116,7 @@ input { display: block; width: 100%; height: 52px; margin-top: 8px; padding: 12p
   .chs { gap: 8px; }
   .chs span { font-size: 11px; padding-inline: 8px; }
   .ph:has(.login-form) { display: flex; justify-content: center; padding-block: 24px; }
-  .login-brand { background: #0b1523; padding: 24px; border-radius: 20px 20px 0 0; }
+  .login-brand { background: var(--asfalto); padding: 24px; border-radius: 20px 20px 0 0; }
   .login-brand .admin-brand { width: 40px; height: 40px; margin-bottom: 16px; }
   .login-brand h1 { font-size: 28px; margin-block: 12px; }
   .login-brand a { margin-top: 4px; }
