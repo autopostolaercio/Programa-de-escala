@@ -106,5 +106,30 @@ export function conectarSupabase({ SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY }, bus
     };
   }
 
-  return { sessao, presencas };
+  async function consultarPublicacoes(filtros) {
+    const query = new URLSearchParams(filtros);
+    const resposta = await requisitar("/rest/v1/escala_publicacoes?" + query);
+    if (!resposta.ok || !Array.isArray(resposta.json)) {
+      throw new ErroHttp(503, "Não foi possível consultar as escalas publicadas.");
+    }
+    return resposta.json;
+  }
+
+  const publicacoes = {
+    async listar() {
+      const registros = await consultarPublicacoes({ select: "mes", order: "mes.asc" });
+      return registros.map(r => r.mes);
+    },
+    ler(ids) {
+      return consultarPublicacoes({ select: "mes,dados,versao,atualizado_em", mes: `in.(${ids.join(",")})` });
+    },
+    async publicar(mes, dados, versao, { token }) {
+      const resposta = await requisitar("/rest/v1/rpc/escala_publicar", {
+        token, dados: { p_mes: mes, p_dados: dados, p_versao: versao }
+      });
+      if (!resposta.ok || typeof resposta.json !== "boolean") falhaSupabase(resposta);
+      return resposta.json;
+    }
+  };
+  return { sessao, presencas, publicacoes };
 }
