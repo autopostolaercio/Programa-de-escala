@@ -21,3 +21,8 @@ export const publicacoes = [
   { mes: "2026-11", dados: lerGrade(NOV.split("\n").map(l => l.split("\t"))) },
   { mes: "2026-12", dados: lerGrade(DEZ.split("\n").map(l => l.split("\t"))) }
 ];
+
+export function csvJaneiro(turno) {
+  const dias = Array.from({ length: 31 }, (_, i) => (i + 1) + "/1/2027");
+  return [";" + dias.join(";"), ";" + dias.map(() => "seg").join(";"), "Ana;" + turno + ";F"].join("\n");
+}

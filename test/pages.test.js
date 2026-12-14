@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { criarFuncaoPages } from "../functions/api/[[rota]].js";
-import { publicacoes } from "./fixtures.js";
+import { publicacoes, csvJaneiro } from "./fixtures.js";
 
 const env = { SUPABASE_URL: "https://teste.supabase.co", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_teste" };
 const token = "token.validado.teste";
 const admin = { id: "f70becab-c5ad-432b-86ff-4164df331041", nome: "Admin", email: "admin@exemplo.test" };
 
-function preparar({ permitido = true, expirada = false } = {}) {
+function preparar({ permitido = true, expirada = false, conflito = false } = {}) {
   const chamadas = [];
   const meses = new Map(publicacoes.map(r => [r.mes, { ...r, versao: 1 }]));
   const handler = criarFuncaoPages({ buscar: async (url, opcoes) => {
@@ -20,6 +20,13 @@ function preparar({ permitido = true, expirada = false } = {}) {
         if (url.searchParams.get("select") === "mes") return Response.json([...meses.keys()].map(mes => ({ mes })));
         const ids = url.searchParams.get("mes").slice(4, -1).split(",");
         return Response.json(ids.map(id => meses.get(id)).filter(Boolean));
+      }
+      case "/rest/v1/rpc/escala_publicar": {
+        assert.equal(opcoes.headers.Authorization, "Bearer " + token);
+        const { p_mes, p_versao, p_dados } = JSON.parse(opcoes.body);
+        if (conflito || (meses.get(p_mes)?.versao ?? 0) !== p_versao) return Response.json(false);
+        meses.set(p_mes, { mes: p_mes, versao: p_versao + 1, dados: p_dados, atualizado_em: new Date().toISOString() });
+        return Response.json(true);
       }
       case "/auth/v1/token":
         assert.equal(url.searchParams.get("grant_type"), "password");
@@ -95,4 +102,33 @@ test("presenças em lote são enviadas em uma única transação e entram no res
   assert.deepEqual(JSON.parse(gravacoes[0].opcoes.body), { p_data: dados.data, p_itens: [{ ...item, data: dados.data }] });
   const resumo = await (await chamar("/api/equipe?mes=2026-12", { headers: sessao })).json();
   assert.equal(resumo.pessoas.find(pessoa => pessoa.funcionario === "PAMELA").presencas, 1);
+});
+
+test("Pages publica no Supabase com o JWT do administrador e rejeita prévias desatualizadas", async () => {
+  const rota = "/api/admin/escala/importar";
+  const mes = "2027-01", csv = csvJaneiro("6:00");
+  const envio = (confirmacao, arquivo = csv) => ({
+    method: "POST", headers: { ...sessao, "Content-Type": "application/json" },
+    body: JSON.stringify({ mes, csv: arquivo, confirmacao })
+  });
+  const { chamar, chamadas } = preparar();
+  assert.equal((await chamar(rota, { method: "POST" })).status, 401);
+  assert.equal((await preparar({ permitido: false }).chamar(rota, envio())).status, 401);
+  const previa = await (await chamar(rota, envio())).json();
+  assert.equal(previa.novoMes, true);
+  assert.equal((await chamar(rota, envio(previa.revisao, csvJaneiro("14:00")))).status, 409);
+  assert.ok(chamadas.every(c => c.opcoes.method === "GET"));
+  const conflito = preparar({ conflito: true });
+  assert.equal((await conflito.chamar(rota, envio(previa.revisao))).status, 409);
+  assert.equal((await (await chamar(rota, envio(previa.revisao))).json()).publicado, true);
+  const meses = await (await chamar("/api/escala/meses")).json();
+  assert.deepEqual(meses.at(-1), { id: mes, nome: "Janeiro de 2027" });
+  const publicado = await (await chamar("/api/escala/" + mes)).json();
+  assert.equal(publicado.pessoas[0].turnos[0], "6:00");
+  assert.ok(publicado.atualizadoEm);
+  assert.equal((await chamar(rota, envio(previa.revisao))).status, 409);
+  const segunda = await (await chamar(rota, envio(undefined, csvJaneiro("14:00")))).json();
+  assert.equal((await chamar(rota, envio(segunda.revisao, csvJaneiro("14:00")))).status, 200);
+  const versoes = chamadas.filter(c => c.url.pathname.endsWith("/escala_publicar")).map(c => JSON.parse(c.opcoes.body).p_versao);
+  assert.deepEqual(versoes, [0, 1]);
 });

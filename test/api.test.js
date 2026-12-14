@@ -2,7 +2,7 @@ import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { carregarConfig } from "../src/server/config.js";
 import { criarApp } from "../src/server/app.js";
-import { publicacoes } from "./fixtures.js";
+import { publicacoes, csvJaneiro } from "./fixtures.js";
 
 let app, base, cookie = "";
 const chamar = (metodo, caminho, corpo, extra = {}) => fetch(base + caminho, {
@@ -76,6 +76,29 @@ test("marcação em lote e resumo da equipe", async () => {
   const pamela = r.pessoas.find(p => p.funcionario === "PAMELA");
   assert.deepEqual([pamela.faltas, pamela.atestados, pamela.presencas], [1, 2, 0]);
   assert.equal(pamela.registros[0].data, "2026-12-04"); // mais recente primeiro
+});
+
+test("o SQLite publica o CSV após a prévia e preserva a chamada ao trocar turnos", async () => {
+  const rota = "/api/admin/escala/importar";
+  const mes = "2027-01";
+  const previa = async csv => (await chamar("POST", rota, { mes, csv })).json();
+  const publicar = (csv, confirmacao) => chamar("POST", rota, { mes, csv, confirmacao });
+  const csv = csvJaneiro("6:00");
+  const primeira = await previa(csv);
+  assert.equal(primeira.novoMes, true);
+  assert.equal((await chamar("GET", "/api/escala/" + mes)).status, 404);
+  assert.equal((await publicar(csv, primeira.revisao)).status, 200);
+  assert.equal((await previa(csv)).precisaPublicar, false);
+  const data = mes + "-01";
+  await chamar("PUT", "/api/presencas", { data, funcionario: "Ana", situacao: "presente" });
+  const outro = csvJaneiro("14:00");
+  const alteracao = await previa(outro);
+  assert.deepEqual(alteracao.alteracoes.turnos, [{ nome: "Ana", data: "1/1", antes: "6:00", depois: "14:00" }]);
+  const respostas = await Promise.all([publicar(outro, alteracao.revisao), publicar(outro, alteracao.revisao)]);
+  assert.deepEqual(respostas.map(r => r.status).sort(), [200, 409]);
+  const chamada = await (await chamar("GET", "/api/chamada?data=" + data)).json();
+  assert.equal(chamada.itens[0].turno, "14:00");
+  assert.equal(chamada.itens[0].situacao, "presente");
 });
 
 test("rejeita pedidos vindos de outro site e sai com logout", async () => {

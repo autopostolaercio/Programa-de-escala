@@ -1,4 +1,5 @@
 import { criarEscala, nomeMes, norm } from "./escala.js";
+import { importarEscala } from "./importar-escala.js";
 import { ErroHttp } from "./erro-http.js";
 
 export { ErroHttp };
@@ -82,6 +83,16 @@ export function criarApi({ publicacoes, presencas, sessao }) {
     }
 
     /* --- painel do administrador --- */
+    if (metodo === "POST" && rota === "/api/admin/escala/importar") {
+      const usuario = await exigir();
+      const { csv, confirmacao } = corpo ?? {};
+      if (confirmacao !== undefined && (typeof confirmacao !== "string" || !/^[a-f0-9]{64}$/.test(confirmacao))) {
+        throw new ErroHttp(400, "Gere uma nova prévia antes de publicar.");
+      }
+      const mes = validarMes(corpo?.mes);
+      if (Number(mes.slice(0, 4)) < 1900) throw new ErroHttp(400, "Ano inválido");
+      return { json: await importarEscala(publicacoes, usuario, { mes, csv, confirmacao }) };
+    }
     if (metodo === "GET" && rota === "/api/chamada") {
       const u = await exigir();
       const data = validarData(url.searchParams.get("data"));
