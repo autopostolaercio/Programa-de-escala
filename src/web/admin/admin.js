@@ -32,16 +32,19 @@ async function api(metodo, caminho, corpo) {
 /* ===== ESTADO ===== */
 let aba = "hoje", dia = hoje(), itens = [], temEscala = true, erro = "", cg = false;
 let eq = { a: hoje().getFullYear(), m: hoje().getMonth() + 1 }, pessoas = [], aberto = null;
+const novaImportacao = () => ({ mes: iso(hoje()).slice(0, 7) });
+let importacao = novaImportacao();
 
 /* ===== TELAS ===== */
 const topo = (t, p) => `<header class="tp"><span class="admin-brand">${icon("brand")}</span><div><span class="eyebrow">AUTO POSTO · ADMINISTRAÇÃO</span><h1>${esc(t)}</h1><p>${esc(p)}</p></div><span class="admin-badge">${icon("shield")}Painel administrativo</span></header>`;
 const nav = () => `<nav class="nav" aria-label="Painel administrativo"><button data-a="aba" data-v="hoje" aria-pressed="${aba === "hoje"}" class="${aba === "hoje" ? "on" : ""}">${icon("check")}Chamada</button>`
   + `<button data-a="aba" data-v="equipe" aria-pressed="${aba === "equipe"}" class="${aba === "equipe" ? "on" : ""}">${icon("users")}Equipe</button>`
+  + `<button data-a="aba" data-v="importar" aria-pressed="${aba === "importar"}" class="${aba === "importar" ? "on" : ""}">${icon("grid")}Atualizar</button>`
   + `<a href="/">${icon("calendar")}Escala</a><button data-a="sair">${icon("exit")}Sair</button></nav>`;
 
 function login(msg, email = "") {
   app.innerHTML = `<header class="login-brand"><span class="admin-brand">${icon("brand")}</span><span class="eyebrow">ESCALA DO POSTO</span><h1>Gestão da <span>equipe.</span></h1><a href="/">${icon("back")}Voltar para a escala</a></header>`
-    + `<form class="card login-form"><span class="icon-box">${icon("shield")}</span><span class="eyebrow">ÁREA ADMINISTRATIVA</span><h2>Acessar o painel</h2><p class="login-intro">Registre presenças e consulte o histórico da equipe.</p><label for="em">E-mail<input id="em" type="email" autocomplete="username" placeholder="seu@email.com" value="${esc(email)}" required></label>`
+    + `<form class="card login-form"><span class="icon-box">${icon("shield")}</span><span class="eyebrow">ÁREA ADMINISTRATIVA</span><h2>Acessar o painel</h2><p class="login-intro">Publique a escala, registre presenças e consulte o histórico da equipe.</p><label for="em">E-mail<input id="em" type="email" autocomplete="username" placeholder="seu@email.com" value="${esc(email)}" required></label>`
     + `<label for="sn">Senha<input id="sn" type="password" autocomplete="current-password" placeholder="Digite sua senha" required></label>`
     + (msg ? `<p class="msg" role="alert">${esc(msg)}</p>` : "") + `<button class="all">Entrar no painel${icon("arrow")}</button><p class="login-note">${icon("info")}Use as credenciais fornecidas pelo responsável pelo posto.</p></form>`;
 }
@@ -90,10 +93,46 @@ function viewEquipe() {
   });
   return h + `</div></div>`;
 }
-const desenhar = () => { app.innerHTML = aba === "hoje" ? viewHoje() : viewEquipe(); };
+function viewImportar() {
+  let html = topo("Atualizar escala", "Publique a escala do mês a partir de um CSV do Excel") + nav() + '<div class="bd">';
+  const { mes, ocupada, erro: falha, resultado, arquivo } = importacao;
+  if (falha) html += `<p class="msg" role="alert">${esc(falha)}</p>`;
+  if (ocupada) return html + `<p class="vazio loading" role="status">${esc(ocupada)}</p></div>`;
+  if (!resultado) return html + `<form id="importar-escala" class="card importacao">
+    <label for="mes-csv">Mês da escala<input id="mes-csv" name="mes" type="month" min="1900-01" value="${esc(mes)}" required></label>
+    <label for="arquivo-csv">Arquivo da escala<input id="arquivo-csv" name="csv" type="file" accept=".csv,text/csv" aria-describedby="ajuda-csv" ${importacao.csv ? "" : "required"}></label>
+    ${arquivo ? `<p class="importacao-arquivo">Arquivo selecionado: ${esc(arquivo)}</p>` : ""}
+    <p id="ajuda-csv">No Excel, abra a aba do mês e salve uma cópia como <strong>CSV UTF-8 (.csv)</strong>.</p>
+    <button type="submit" class="all">Conferir alterações ${icon("arrow")}</button>
+  </form></div>`;
+
+  const { publicado, precisaPublicar, novoMes, pessoas: total, dias, alteracoes } = resultado;
+  const [ano, numero] = resultado.mes.split("-").map(Number);
+  const titulo = publicado ? "Escala publicada" : !precisaPublicar ? "A escala já está atualizada" : "Confira antes de publicar";
+  const { turnos, incluidas, removidas, calendario, ordemAlterada } = alteracoes;
+  const valor = s => esc(s || "—");
+  html += `<section class="card importacao" aria-labelledby="resultado-importacao">
+    <div class="section-head"><div><h2 id="resultado-importacao" tabindex="-1">${titulo}</h2>
+    <p>${cap(MESN[numero - 1])} de ${ano} · ${total} pessoas · ${dias} dias</p></div></div>
+    ${novoMes ? "<p>Primeira escala deste mês.</p>" : ""}
+    ${incluidas.length ? `<p><strong>Incluídos:</strong> ${incluidas.map(esc).join(", ")}</p>` : ""}
+    ${removidas.length ? `<p><strong>Removidos da escala:</strong> ${removidas.map(esc).join(", ")}</p>` : ""}
+    ${ordemAlterada ? "<p>A ordem dos funcionários mudou.</p>" : ""}
+    ${calendario.length ? `<details><summary>Datas e feriados (${calendario.length})</summary><ul>${calendario.map(d =>
+      `<li>${esc(d.data)} · ${valor(d.antes)} → ${valor(d.depois)}</li>`).join("")}</ul></details>` : ""}
+    ${turnos.length ? `<details ${turnos.length <= 10 ? "open" : ""}><summary>Alterações de turno (${turnos.length})</summary>
+    <div class="importacao-tabela" tabindex="0" role="region" aria-label="Alterações de turno"><table>
+    <thead><tr><th>Data</th><th>Funcionário</th><th>Antes</th><th>Depois</th></tr></thead><tbody>
+    ${turnos.map(t => `<tr><td>${esc(t.data)}</td><td>${esc(t.nome)}</td><td>${valor(t.antes)}</td><td>${valor(t.depois)}</td></tr>`).join("")}
+    </tbody></table></div></details>` : ""}
+    <div class="importacao-acoes">${precisaPublicar && !publicado ? `<button type="button" class="all" data-a="publicar-escala">${icon("check")}Publicar escala</button>` : ""}
+    <button type="button" class="importacao-secundario" data-a="limpar-importacao">Escolher outro CSV</button></div></section></div>`;
+  return html;
+}
+const desenhar = () => { app.innerHTML = aba === "importar" ? viewImportar() : aba === "hoje" ? viewHoje() : viewEquipe(); };
 
 /* ===== DADOS ===== */
-const sessaoExpirou = () => login("Sua sessão expirou. Entre de novo.");
+const sessaoExpirou = () => { importacao = novaImportacao(); login("Sua sessão expirou. Entre de novo."); };
 async function carregarDia() {
   cg = true; erro = ""; desenhar();
   try {
@@ -103,7 +142,7 @@ async function carregarDia() {
     if (e.status === 401) return sessaoExpirou();
     itens = []; erro = "Não foi possível carregar a chamada. Verifique a internet.";
   }
-  cg = false; desenhar();
+  cg = false; if (aba === "hoje") desenhar();
 }
 async function carregarEquipe() {
   cg = true; erro = ""; desenhar();
@@ -113,7 +152,46 @@ async function carregarEquipe() {
     if (e.status === 401) return sessaoExpirou();
     pessoas = []; erro = "Não foi possível carregar o resumo. Verifique a internet.";
   }
-  cg = false; desenhar();
+  cg = false; if (aba === "equipe") desenhar();
+}
+
+async function enviarImportacao(form) {
+  const estado = importacao;
+  if (estado.ocupada) return;
+  const confirmar = !form;
+  const selecao = form && new FormData(form);
+  const arquivo = selecao && selecao.get("csv");
+  if (selecao) estado.mes = selecao.get("mes");
+  estado.erro = "";
+  estado.ocupada = confirmar ? "Publicando a escala…" : "Conferindo o arquivo…";
+  desenhar();
+  try {
+    if (arquivo?.name) {
+      estado.csv = null; estado.arquivo = "";
+      if (!/\.csv$/i.test(arquivo.name) || arquivo.size > 95_000) throw new Error("Escolha um arquivo .csv de até 95 KB.");
+      const bytes = await arquivo.arrayBuffer();
+      try { estado.csv = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+      catch { estado.csv = new TextDecoder("windows-1252").decode(bytes); }
+      estado.arquivo = arquivo.name;
+    }
+    const dados = { mes: estado.mes, csv: estado.csv, confirmacao: confirmar ? estado.resultado.revisao : undefined };
+    if (new TextEncoder().encode(JSON.stringify(dados)).length > 100_000) throw new Error("O arquivo excedeu o tamanho permitido após a leitura.");
+    estado.resultado = await api("POST", "/api/admin/escala/importar", dados);
+    if (estado.resultado.publicado) { estado.csv = null; estado.arquivo = ""; }
+  } catch (e) {
+    if (estado !== importacao) return;
+    if (e.status === 401) return sessaoExpirou();
+    estado.erro = e.status ? e.message : confirmar
+      ? "Não foi possível confirmar a publicação. Confira as alterações novamente."
+      : e.message;
+    estado.resultado = null;
+  } finally {
+    estado.ocupada = "";
+    if (estado === importacao && aba === "importar") {
+      desenhar();
+      document.querySelector("#resultado-importacao, #importar-escala button")?.focus();
+    }
+  }
 }
 // Atualiza a tela na hora e desfaz se o servidor não confirmar
 async function aplicar(alteracoes) {
@@ -143,13 +221,25 @@ app.addEventListener("click", async e => {
   else if (a === "todos") todos();
   else if (a === "dia") { dia = new Date(dia.getFullYear(), dia.getMonth(), dia.getDate() + +b.dataset.d); carregarDia(); }
   else if (a === "hojebtn") { dia = hoje(); carregarDia(); }
-  else if (a === "aba") { aba = b.dataset.v; aba === "equipe" ? carregarEquipe() : carregarDia(); }
+  else if (a === "aba") {
+    aba = b.dataset.v;
+    if (aba === "importar") desenhar();
+    else if (aba === "equipe") carregarEquipe();
+    else carregarDia();
+  }
+  else if (a === "publicar-escala") enviarImportacao();
+  else if (a === "limpar-importacao") {
+    importacao = { mes: importacao.mes };
+    desenhar();
+    document.querySelector("#arquivo-csv").focus();
+  }
   else if (a === "meseq") { const x = new Date(eq.a, eq.m - 1 + +b.dataset.d, 1); eq = { a: x.getFullYear(), m: x.getMonth() + 1 }; aberto = null; carregarEquipe(); }
   else if (a === "ver") { aberto = aberto === b.dataset.n ? null : b.dataset.n; desenhar(); }
-  else if (a === "sair") { await api("POST", "/api/auth/logout", {}).catch(() => {}); login(); }
+  else if (a === "sair") { importacao = novaImportacao(); await api("POST", "/api/auth/logout", {}).catch(() => {}); login(); }
 });
 app.addEventListener("submit", async e => {
   e.preventDefault();
+  if (e.target.id === "importar-escala") return enviarImportacao(e.target);
   const button = e.target.querySelector('button[type="submit"], button.all');
   if (button.disabled) return;
   const email = document.querySelector("#em").value.trim();
@@ -167,7 +257,8 @@ app.addEventListener("submit", async e => {
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden || !document.querySelector(".nav")) return;
-  aba === "hoje" ? carregarDia() : carregarEquipe();
+  if (aba === "hoje") carregarDia();
+  if (aba === "equipe") carregarEquipe();
 });
 
 /* ===== INÍCIO ===== */

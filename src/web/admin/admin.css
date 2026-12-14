@@ -55,6 +55,21 @@ button.nm[aria-expanded=true] { color: var(--color-amber-ink); }
 .bt [data-s=falta][aria-pressed=true] { background: var(--color-red-bg); border-color: var(--no); color: var(--no); }
 .bt [data-s=atestado][aria-pressed=true] { background: var(--color-blue-bg); border-color: var(--at); color: var(--at); }
 .msg { margin-bottom: 24px; padding: 16px 20px; border: 1px solid var(--no); border-radius: var(--radius-input); background: var(--color-red-bg); color: var(--no); font-size: 14px; }
+.card.importacao { max-width: 800px; border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+.importacao label { font-size: 15px; }
+.importacao input { height: auto; min-height: 52px; }
+.importacao p { margin: 0 0 16px; color: var(--mut); }
+.importacao .section-head { margin-bottom: 16px; }
+.importacao .section-head p { margin-bottom: 0; }
+.importacao details { margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius-input); }
+.importacao summary { padding: 12px 16px; font-weight: 600; cursor: pointer; }
+.importacao details ul { margin: 0; padding: 0 36px 16px; }
+.importacao-tabela { max-height: 380px; overflow: auto; }
+.importacao table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+.importacao th, .importacao td { padding: 10px 12px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.importacao th { position: sticky; top: 0; background: var(--color-paper-2); }
+.importacao-acoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.importacao-secundario { min-height: 48px; padding: 12px 16px; border: 1px solid var(--color-field-edge); border-radius: var(--radius-input); background: var(--card); color: var(--ink); font-weight: 600; }
 .vazio { padding: 40px 24px; color: var(--mut); background: var(--card); border: 1px dashed var(--color-field-edge); border-radius: var(--radius-card); text-align: center; }
 label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 20px; }
 input { display: block; width: 100%; height: 52px; margin-top: 8px; padding: 12px 16px; border: 1px solid var(--color-field-edge); border-radius: var(--radius-input); background: var(--card); color: var(--ink); font-size: 16px; }
@@ -100,7 +115,7 @@ input { display: block; width: 100%; height: 52px; margin-top: 8px; padding: 12p
   .tp p { font-size: 13px; }
   .admin-badge { display: none; }
   .nav { gap: 4px; padding: 6px; }
-  .nav button, .nav a { flex: 1; flex-direction: column; gap: 6px; padding-inline: 8px; font-size: 11px; }
+  .nav button, .nav a { flex: 1; flex-direction: column; gap: 6px; padding-inline: 3px; font-size: 11px; }
   .nav .icon { width: 18px; height: 18px; }
   .nav a { margin-left: 0; }
   .mb { max-width: none; }
