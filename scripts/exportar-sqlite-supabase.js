@@ -14,13 +14,21 @@ try {
   const usuarios = banco.prepare("SELECT id, email FROM usuarios ORDER BY id").all();
   const presencas = banco.prepare("SELECT * FROM presencas ORDER BY data, funcionario").all();
   const historico = banco.prepare("SELECT * FROM presencas_log ORDER BY id").all();
-  dados = { usuarios, presencas, historico };
+  const possuiEscalas = banco.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'publicacoes'").get();
+  const escalas = possuiEscalas ? banco.prepare("SELECT * FROM publicacoes ORDER BY mes").all() : [];
+  dados = { usuarios, presencas, historico, escalas: escalas.map(r => ({ ...r, dados: JSON.parse(r.dados) })) };
   banco.exec("COMMIT");
 } finally {
   banco.close();
 }
 
 const lista = registros => `'${JSON.stringify(registros).replaceAll("'", "''")}'::jsonb`;
+const importarEscalas = dados.escalas.length ? `
+insert into public.escala_publicacoes (mes, dados, versao, atualizado_em)
+select mes, dados, versao, atualizado_em
+from jsonb_to_recordset(${lista(dados.escalas)})
+  as registro(mes text, dados jsonb, versao integer, atualizado_em timestamptz);
+` : "";
 const sql = `begin;
 set local standard_conforming_strings = on;
 lock table public.escala_presencas, public.escala_presencas_log in share row exclusive mode;
@@ -68,10 +76,11 @@ select registro.data, registro.funcionario, registro.antes, registro.depois, adm
 from escala_importacao_historico registro
 left join escala_importacao_usuarios admin on admin.id = registro.usuario_id
 order by registro.id;
+${importarEscalas}
 
 commit;
 `;
 
 mkdirSync(path.dirname(destino), { recursive: true });
 writeFileSync(destino, sql, { encoding: "utf8", flag: "wx", mode: 0o600 });
-console.log(`Exportados ${dados.presencas.length} registros e ${dados.historico.length} eventos para ${destino}.`);
+console.log(`Exportados ${dados.escalas.length} meses, ${dados.presencas.length} registros e ${dados.historico.length} eventos para ${destino}.`);
