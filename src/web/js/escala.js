@@ -6,7 +6,7 @@ const CONFIG = {
   ATUALIZAR_A_CADA_MS: 5 * 60 * 1000,
   CAIXA: { CXM: "Caixa manhã", CXT: "Caixa tarde", CXN: "Caixa noite" }
 };
-const LS = { nome: "escala:nome", snap: "escala:snapshot", cache: "escala:cache" };
+const LS = { nome: "escala:nome", snap: "escala:snapshot", cache: "escala:cache", meses: "escala:meses" };
 
 /* ===== UTILIDADES ===== */
 const $ = s => document.querySelector(s);
@@ -409,7 +409,7 @@ async function carregar() {
   if (!MES.length) return;
   const idx = mi;
   const { novo, off, falha } = await buscarMes(idx);
-  if (idx !== mi) return; // a pessoa trocou de mês durante o carregamento
+  if (idx !== mi || (novo && novo.id !== MES[mi].id)) return; // a pessoa trocou de mês durante o carregamento
   if (!novo) {
     const msg = 'Não foi possível carregar a escala. Verifique a internet. <button type="button" class="link" id="tentar">Tentar de novo</button><br><small>Detalhe técnico: '
       + esc((falha && falha.message) || falha) + (location.protocol === "file:" ? " (página aberta direto do computador)" : "") + "</small>";
@@ -452,24 +452,40 @@ $("#mes-ant").addEventListener("click", () => trocarMes(mi - 1));
 $("#mes-prox").addEventListener("click", () => trocarMes(mi + 1));
 
 prepararInicio();
-(async function iniciar() {
+async function atualizarMeses() {
+  let meses;
   try {
     const r = await fetch("/api/escala/meses", { cache: "no-store" });
     if (!r.ok) throw new Error("HTTP " + r.status);
-    MES = await r.json();
-    if (!MES.length) throw new Error("Nenhum mês cadastrado");
-  } catch (e) {
+    meses = await r.json();
+    store.set(LS.meses, meses);
+  } catch {
+    if (MES.length) return carregar();
+    meses = store.get(LS.meses);
+    if (!meses?.length) {
+      $("#carr").hidden = false;
+      $("#carr").innerHTML = 'Não foi possível carregar a escala. Verifique a internet. <button type="button" class="link" id="recarregar">Tentar de novo</button>';
+      return;
+    }
+  }
+  if (!meses.length) {
     $("#carr").hidden = false;
-    $("#carr").innerHTML = 'Não foi possível carregar a escala. Verifique a internet. <button type="button" class="link" id="recarregar">Tentar de novo</button>';
+    $("#carr").textContent = "A primeira escala ainda não foi publicada.";
     return;
   }
-  const idAgora = idDe(new Date());
-  mi = MES.findIndex(m => m.id === idAgora);
-  if (mi < 0) { const ant = MES.filter(m => m.id <= idAgora); mi = ant.length ? MES.indexOf(ant[ant.length - 1]) : 0; }
+  const selecionado = MES[mi]?.id ?? idDe(new Date());
+  MES = meses;
+  mi = MES.findIndex(m => m.id === selecionado);
+  if (mi < 0) mi = Math.max(0, MES.findLastIndex(m => m.id <= selecionado));
   montarMeses();
+  if (entrou) {
+    $("#meses").hidden = MES.length < 2;
+    $("#periodo").hidden = MES.length > 1;
+  }
   $("#mes").textContent = MES[mi].nome;
   carregar();
-})();
-setInterval(carregar, CONFIG.ATUALIZAR_A_CADA_MS);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(); });
+}
+atualizarMeses();
+setInterval(atualizarMeses, CONFIG.ATUALIZAR_A_CADA_MS);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) atualizarMeses(); });
 })();
