@@ -2,7 +2,7 @@ import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { carregarConfig } from "../src/server/config.js";
 import { criarApp } from "../src/server/app.js";
-import { MESES, buscarFalso } from "./fixtures.js";
+import { publicacoes } from "./fixtures.js";
 
 let app, base, cookie = "";
 const chamar = (metodo, caminho, corpo, extra = {}) => fetch(base + caminho, {
@@ -12,8 +12,9 @@ const chamar = (metodo, caminho, corpo, extra = {}) => fetch(base + caminho, {
 });
 
 before(async () => {
-  const config = { ...carregarConfig({}), banco: ":memory:", meses: MESES };
-  app = criarApp({ config, buscar: buscarFalso });
+  const config = { ...carregarConfig({}), banco: ":memory:" };
+  app = criarApp({ config });
+  for (const { mes, dados } of publicacoes) app.publicacoes.publicar(mes, dados, 0);
   app.usuarios.criar({ email: "Admin@Posto.com", nome: "Admin", senha: "senha-forte-123" });
   await new Promise(r => app.servidor.listen(0, r));
   base = "http://localhost:" + app.servidor.address().port;

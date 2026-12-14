@@ -1,8 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { criarFuncaoPages } from "../functions/api/[[rota]].js";
-import { criarEscala } from "../src/server/escala.js";
-import { MESES, buscarFalso } from "./fixtures.js";
+import { publicacoes } from "./fixtures.js";
 
 const env = { SUPABASE_URL: "https://teste.supabase.co", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_teste" };
 const token = "token.validado.teste";
@@ -10,11 +9,18 @@ const admin = { id: "f70becab-c5ad-432b-86ff-4164df331041", nome: "Admin", email
 
 function preparar({ permitido = true, expirada = false } = {}) {
   const chamadas = [];
-  const handler = criarFuncaoPages({ escala: criarEscala({ meses: MESES, buscar: buscarFalso }), buscar: async (url, opcoes) => {
+  const meses = new Map(publicacoes.map(r => [r.mes, { ...r, versao: 1 }]));
+  const handler = criarFuncaoPages({ buscar: async (url, opcoes) => {
     chamadas.push({ url, opcoes });
     assert.equal(url.origin, env.SUPABASE_URL);
     assert.equal(opcoes.headers.apikey, env.SUPABASE_PUBLISHABLE_KEY);
     switch (url.pathname) {
+      case "/rest/v1/escala_publicacoes": {
+        assert.equal(opcoes.headers.Authorization, undefined);
+        if (url.searchParams.get("select") === "mes") return Response.json([...meses.keys()].map(mes => ({ mes })));
+        const ids = url.searchParams.get("mes").slice(4, -1).split(",");
+        return Response.json(ids.map(id => meses.get(id)).filter(Boolean));
+      }
       case "/auth/v1/token":
         assert.equal(url.searchParams.get("grant_type"), "password");
         return Response.json({ access_token: token, expires_in: 3600, refresh_token: "nao-expor" });
@@ -51,7 +57,7 @@ test("Pages entrega a escala pública sem autenticar e rejeita escrita de outra 
   assert.equal((await chamar("/api/auth/login", { ...login, body: '"x"' })).status, 400);
   assert.equal((await chamar("/api/auth/login", { ...login, body: "x".repeat(100_001) })).status, 413);
   assert.equal((await chamar("/api/saude", {}, {})).status, 503);
-  assert.deepEqual(chamadas, []);
+  assert.deepEqual(chamadas.map(c => c.url.pathname), ["/rest/v1/escala_publicacoes"]);
 });
 
 test("login do administrador usa apenas o JWT em cookie e o logout limpa a sessão", async () => {

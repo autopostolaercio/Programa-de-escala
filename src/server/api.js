@@ -1,8 +1,7 @@
-import { norm } from "./escala.js";
+import { criarEscala, nomeMes, norm } from "./escala.js";
+import { ErroHttp } from "./erro-http.js";
 
-export class ErroHttp extends Error {
-  constructor(status, mensagem) { super(mensagem); this.status = status; }
-}
+export { ErroHttp };
 
 export const SEGURANCA = {
   "X-Content-Type-Options": "nosniff",
@@ -42,7 +41,8 @@ function validarItem(i) {
 
 const perfil = ({ nome, email }) => ({ nome, email });
 
-export function criarApi({ escala, presencas, sessao }) {
+export function criarApi({ publicacoes, presencas, sessao }) {
+  const escala = criarEscala(publicacoes);
   return async ({ metodo, url, corpo, cookieRecebido, ip }) => {
     const rota = url.pathname;
     const exigir = async () => {
@@ -55,13 +55,13 @@ export function criarApi({ escala, presencas, sessao }) {
     if (metodo === "GET" && rota === "/api/saude") return { json: { ok: true } };
 
     /* --- escala (pública) --- */
-    if (metodo === "GET" && rota === "/api/escala/meses") return { json: escala.listar() };
+    if (metodo === "GET" && rota === "/api/escala/meses") return { json: await escala.listar() };
     if (metodo === "GET" && (m = rota.match(/^\/api\/escala\/(\d{4}-\d{2})$/))) {
-      const cfg = escala.listar().find(x => x.id === m[1]);
-      if (!cfg) throw new ErroHttp(404, "Mês não cadastrado");
-      const r = await escala.lerMes(m[1]);
-      if (!r) throw new ErroHttp(503, "Escala indisponível no momento");
-      return { json: { id: cfg.id, nome: cfg.nome, ...r.dados, atualizadoEm: r.em } };
+      const id = validarMes(m[1]);
+      const r = await escala.lerMes(id);
+      if (!r) throw new ErroHttp(404, "Mês não publicado");
+      const { dias, pessoas } = r.dados;
+      return { json: { id, nome: nomeMes(id), dias, pessoas, atualizadoEm: Date.parse(r.atualizado_em) } };
     }
 
     /* --- login --- */

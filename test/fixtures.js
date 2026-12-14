@@ -1,4 +1,4 @@
-// Planilhas de exemplo no mesmo formato publicado pelo Google Planilhas
+import { lerGrade } from "../src/server/escala.js";
 export const NOV = [
   "nov.-26\t\tFERIADO",
   "\t1/11\t2/11\t3/11\t4/11\t5/11\t30/11\t1/12",
@@ -17,8 +17,7 @@ export const DEZ = [
   "GUSTAVO\tCXT\tF\tF\tF\tF\tF"
 ].join("\n");
 
-export const MESES = [
-  { id: "2026-11", nome: "Novembro de 2026", url: "fake://nov" },
-  { id: "2026-12", nome: "Dezembro de 2026", url: "fake://dez" }
+export const publicacoes = [
+  { mes: "2026-11", dados: lerGrade(NOV.split("\n").map(l => l.split("\t"))) },
+  { mes: "2026-12", dados: lerGrade(DEZ.split("\n").map(l => l.split("\t"))) }
 ];
-export const buscarFalso = async url => ({ "fake://nov": NOV, "fake://dez": DEZ })[url];

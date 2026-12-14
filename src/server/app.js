@@ -2,7 +2,7 @@ import http from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { abrirBanco } from "./db.js";
-import { criarEscala } from "./escala.js";
+import { criarPublicacoes } from "./publicacoes.js";
 import { criarPresencas } from "./presencas.js";
 import { criarUsuarios } from "./usuarios.js";
 import * as auth from "./auth.js";
@@ -39,9 +39,9 @@ function enviarJson(res, status, corpo, cabecalhos = {}) {
   res.end(JSON.stringify(corpo));
 }
 
-export function criarApp({ config, buscar }) {
+export function criarApp({ config }) {
   const db = abrirBanco(config.banco, path.join(config.raiz, "src", "server", "migrations"));
-  const escala = criarEscala({ meses: config.meses, buscar, cacheMs: config.cacheMs });
+  const publicacoes = criarPublicacoes(db);
   const presencas = criarPresencas(db);
   const usuarios = criarUsuarios(db);
   const limitador = auth.criarLimitador();
@@ -74,7 +74,7 @@ export function criarApp({ config, buscar }) {
     },
     sair: () => cookie("", 0)
   };
-  const api = criarApi({ escala, presencas: () => presencas, sessao });
+  const api = criarApi({ publicacoes, presencas: () => presencas, sessao });
 
   async function servirEstatico(res, caminho) {
     let rel;
@@ -111,5 +111,5 @@ export function criarApp({ config, buscar }) {
       enviarJson(res, status, { erro: status === 500 ? "Erro interno" : e.message });
     }
   });
-  return { servidor, db, usuarios, presencas, escala };
+  return { servidor, db, usuarios, presencas, publicacoes };
 }

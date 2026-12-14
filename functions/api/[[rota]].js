@@ -1,9 +1,6 @@
-import meses from "../../config/meses.json" with { type: "json" };
 import { criarApi, ErroHttp, SEGURANCA } from "../../src/server/api.js";
-import { criarEscala } from "../../src/server/escala.js";
 import { conectarSupabase } from "../../src/server/supabase.js";
 
-const escalaPadrao = criarEscala({ meses });
 const METODOS_SEGUROS = ["GET", "HEAD", "OPTIONS"];
 const LIMITE_CORPO = 100_000;
 
@@ -43,13 +40,13 @@ async function lerCorpo(request, url) {
   throw new ErroHttp(400, "JSON inválido");
 }
 
-export function criarFuncaoPages({ escala = escalaPadrao, buscar = fetch } = {}) {
+export function criarFuncaoPages({ buscar = fetch } = {}) {
   return async ({ request, env }) => {
     const headers = { ...SEGURANCA, "Cache-Control": "no-store" };
     try {
       const url = new URL(request.url);
       const corpo = await lerCorpo(request, url);
-      const api = criarApi({ escala, ...conectarSupabase(env, buscar) });
+      const api = criarApi(conectarSupabase(env, buscar));
       const r = await api({ metodo: request.method, url, corpo, cookieRecebido: request.headers.get("Cookie") ?? "" });
       return Response.json(r.json, { status: r.status ?? 200, headers: { ...headers, ...r.cabecalhos } });
     } catch (erro) {
