@@ -113,48 +113,94 @@ function bannerHTML() {
 
 /* ===== TELAS DA ESCALA ===== */
 const botaoDia = `<button class="ver-dia" type="button" data-dia="hoje">${icon("users")}Equipe por dia</button>`;
+function destaque(titulo, valor, detalhe) {
+  return `<div class="turno-destaque">
+    <small class="eyebrow">${esc(titulo)}</small>
+    <strong>${esc(valor)}</strong>
+    <span>${esc(detalhe)}</span>
+  </div>`;
+}
 
 function viewMinha(p) {
   const hi = hojeIdx();
   const turnos = D.dias.map((d, k) => ({ data: dataDe(d.data, MES[mi].id), valor: turno(p, k) }))
     .filter(d => idDe(d.data) === MES[mi].id);
-  let h = `<div class="stats" aria-label="Resumo do mês">`
-    + stat(turnos.filter(d => trabalha(d.valor)).length, "Dias de trabalho", "clock")
-    + stat(turnos.filter(d => tipo(d.valor) === "folga").length, "Dias de folga", "sun")
-    + stat(turnos.filter(d => tipo(d.valor) === "ferias").length, "Dias de férias", "calendar") + `</div>`;
-  if (hi >= 0) {
-    h += `<div class="hoje"><div class="today-shift"><span class="today-icon">${icon("clock")}</span><div><small>SEU TURNO HOJE · ${esc(D.dias[hi].data)}</small><strong>${esc(longo(turno(p, hi)))}</strong><span class="today-description">${esc(D.dias[hi].sem)} · ${esc(bonito(p.nome))}</span></div></div>`
-      + `<div class="prox" id="prox" data-k="${esc(p.nome + "|" + MES[mi].id)}"><small>Próxima folga</small><b>procurando...</b></div></div>`;
-  }
-  h += `<section class="calendar-panel"><div class="section-head"><div><h2 class="tit">Escala de ${esc(bonito(p.nome))}</h2><p>Selecione uma data para ver a equipe do dia.</p></div>${botaoDia}</div><div class="cal">`;
+  const nome = bonito(p.nome);
+  const resumo = stat(turnos.filter(d => trabalha(d.valor)).length, "Trabalho", "clock")
+    + stat(turnos.filter(d => tipo(d.valor) === "folga").length, "Folgas", "sun")
+    + stat(turnos.filter(d => tipo(d.valor) === "ferias").length, "Férias", "calendar");
+  const hoje = hi >= 0
+    ? destaque("Seu turno hoje", longo(turno(p, hi)), nome + " · " + D.dias[hi].data)
+    : destaque("Escala de", nome, MES[mi].nome);
+  let h = `<div class="personal-layout">
+    <aside class="personal-resumo">
+      <div class="hoje">${hoje}
+        ${hi >= 0 ? `<div class="proxima">${icon("sun")}<div id="prox" data-k="${esc(p.nome + "|" + MES[mi].id)}"><small>Próxima folga</small><b>Consultando…</b></div></div>` : ""}
+      </div>
+      <section class="resumo-mes"><h2>Resumo do mês</h2><div class="stats">${resumo}</div></section>
+    </aside>
+    <section class="calendar-panel"><div class="section-head"><div><h2 class="tit">Calendário</h2><p>Toque na data para ver quem trabalha.</p></div>${botaoDia}</div><div class="cal">`;
   h += SEMANA.map(s => `<div class="sem">${s}</div>`).join("");
   h += '<div class="dia vz"></div>'.repeat(Math.max(0, SEMANA.map(plain).indexOf(plain(D.dias[0].sem))));
   const mesBase = String(+MES[mi].id.slice(5));
   D.dias.forEach((d, k) => {
     const v = turno(p, k), t = curto(v), [dd, mm] = d.data.split("/");
-    h += `<button type="button" data-dia="${k}" class="dia c-${tipo(v)}${k === hi ? " hj" : ""}" ${k === hi ? 'aria-current="date"' : ''} aria-label="${esc(d.sem + ' ' + d.data + ': ' + longo(v) + (d.feriado ? ', ' + (d.rotulo || 'feriado') : ''))}" title="${esc(longo(v) + (d.feriado ? " (" + (d.rotulo || "feriado").toLowerCase() + ")" : ""))}">`
-      + `<em class="${d.feriado ? "fer" : ""}">${mm === mesBase ? dd : esc(d.data)}${d.feriado ? " ●" : ""}</em><b>${esc(t.main)}</b><small>${esc(t.sub)}</small></button>`;
+    h += `<button type="button" data-dia="${k}" class="dia c-${tipo(v)}${mm !== mesBase ? " adjacente" : ""}${k === hi ? " hj" : ""}" ${k === hi ? 'aria-current="date"' : ''} aria-label="${esc(d.sem + ' ' + d.data + ': ' + longo(v) + (d.feriado ? ', ' + (d.rotulo || 'feriado') : ''))}" title="${esc(longo(v) + (d.feriado ? " (" + (d.rotulo || "feriado").toLowerCase() + ")" : ""))}">`
+      + `<em class="${d.feriado ? "fer" : ""}">${mm === mesBase ? dd : esc(d.data)}</em>${k === hi ? '<span class="dia-hoje">Hoje</span>' : ""}<b>${esc(t.main)}</b>${t.sub ? `<small>${esc(t.sub)}</small>` : ""}</button>`;
   });
-  return h + "</div></section>";
+  return h + "</div></section></div>";
 }
+const primeiroDiaDoMes = () => Math.max(0, D.dias.findIndex(d => idDe(dataDe(d.data, D.id)) === D.id));
+
 function viewTodos() {
   const hi = hojeIdx();
   const previstos = D.pessoas.reduce((total, p) => total + D.dias.filter((d, k) => trabalha(turno(p, k))).length, 0);
-  let h = `<div class="stats" aria-label="Resumo do período">${stat(D.pessoas.length, "Pessoas na escala", "users")}${stat(D.dias.length, "Dias no período", "calendar")}${stat(previstos, "Turnos previstos", "clock")}</div>`
-    + `<section class="team-panel"><div class="section-head"><div><h2>Turnos do mês</h2><p>Selecione uma data para ver a equipe do dia.</p></div>
-      <div class="team-tools"><label>${icon("search")}<input type="search" id="buscar" placeholder="Buscar por nome" aria-label="Buscar por nome"></label>${botaoDia}</div></div>
+  const k = hi >= 0 ? hi : primeiroDiaDoMes();
+  const ativos = D.pessoas.filter(p => trabalha(turno(p, k))).length;
+  const quando = (hi >= 0 ? "Hoje" : "Dia") + " · " + D.dias[k].data;
+  let h = `<div class="team-resumo">
+    <button type="button" data-dia="${k}" class="team-dia">
+      ${destaque(quando, ativos + (ativos === 1 ? " escalado" : " escalados"), "Ver equipe do dia")}
+    </button>
+    <div class="stats" aria-label="Resumo do período">${stat(D.pessoas.length, "Pessoas", "users")}${stat(D.dias.length, "Dias na escala", "calendar")}${stat(previstos, "Turnos", "clock")}</div>
+    </div>
+    <section class="team-panel"><div class="section-head"><h2>Turnos do mês</h2>
+      <div class="team-tools"><label>${icon("search")}<input type="search" id="buscar" placeholder="Buscar por nome" aria-label="Buscar por nome"></label>${botaoDia}</div>
+      <div class="table-nav">
+        <button type="button" data-scroll="-1" aria-label="Ver dias anteriores">${icon("back")}</button>
+        ${hi >= 0 ? '<button type="button" data-scroll="0">Hoje</button>' : ""}
+        <button type="button" data-scroll="1" aria-label="Ver próximos dias">${icon("arrow")}</button>
+      </div>
+      </div>
       <p id="resultado" role="status"></p>`
     + '<div class="wrap" tabindex="0" role="region" aria-label="Escala completa. Role para consultar todos os dias."><table><caption class="visually-hidden">Escala completa de trabalho</caption><thead><tr><th class="nm" scope="col">Funcionário</th>';
   D.dias.forEach((d, k) => {
-    h += `<th scope="col" class="${k === hi ? "hj" : ""}"><button type="button" data-dia="${k}"><small>${esc(d.sem)}</small>${esc(d.data)}${d.feriado ? "<i>" + esc((d.rotulo || "feriado").toLowerCase()) + "</i>" : ""}</button></th>`;
+    h += `<th scope="col" class="${k === hi ? "hj" : ""}"><button type="button" aria-label="Equipe em ${esc(d.data)}" data-dia="${k}"><small>${esc(d.sem)}</small>${esc(d.data)}${d.feriado ? "<i>" + esc((d.rotulo || "feriado").toLowerCase()) + "</i>" : ""}</button></th>`;
   });
   h += "</tr></thead><tbody>";
   D.pessoas.forEach(p => {
     h += `<tr class="${p.nome === nomeSel ? "sel" : ""}"><th scope="row" class="nm"><span class="person-initial" aria-hidden="true">${esc(p.nome.charAt(0))}</span>${esc(bonito(p.nome))}</th>`;
-    p.turnos.forEach((_, k) => { const v = turno(p, k); h += `<td class="c-${tipo(v)}${k === hi ? " hj" : ""}">${esc(v) || "·"}</td>`; });
+    p.turnos.forEach((_, k) => { const v = turno(p, k); h += `<td class="c-${tipo(v)}${k === hi ? " hj" : ""}" title="${esc(longo(v))}"><span>${esc(v) || "·"}</span></td>`; });
     h += "</tr>";
   });
   return h + "</tbody></table></div></section>";
+}
+
+function moverTabela(direcao) {
+  const area = $(".wrap");
+  if (area.hidden) return;
+  const nomes = area.querySelector("thead .nm").offsetWidth;
+  const largura = area.clientWidth - nomes;
+  const datas = [...area.querySelectorAll("thead th:not(.nm)")];
+  const hoje = datas.find(d => d.classList.contains("hj"));
+  if (!direcao && !hoje) return;
+  // Alinha a primeira data visível à coluna fixa, inclusive com feriados mais largos.
+  const inicio = area.scrollLeft + nomes;
+  const alvo = direcao ? inicio + direcao * largura : hoje.offsetLeft - (largura - hoje.offsetWidth) / 2;
+  const coluna = direcao > 0 ? datas.find(d => d.offsetLeft + d.offsetWidth > alvo) ?? datas.at(-1)
+    : direcao < 0 ? datas.find(d => d.offsetLeft >= alvo) ?? datas[0]
+    : datas.reduce((a, b) => Math.abs(b.offsetLeft - alvo) < Math.abs(a.offsetLeft - alvo) ? b : a);
+  area.scrollLeft = coluna.offsetLeft - nomes;
 }
 
 function render() {
@@ -172,10 +218,12 @@ function render() {
   const scrollX = tabela?.scrollLeft, scrollY = tabela?.scrollTop;
   const cursor = busca && document.activeElement === busca ? busca.selectionStart : null;
   const focoDia = document.activeElement?.dataset.dia;
+  const focoTabela = document.activeElement?.closest("thead");
   $("#conteudo").innerHTML = aba !== "minha" ? viewTodos()
     : p ? viewMinha(p)
     : `<section class="nota"><b>${esc(bonito(nomeSel || ""))}</b> não está na escala deste mês. <button type="button" class="link" id="trocar-nome">Escolher outro nome</button></section>`;
   if (p && aba === "minha" && $("#prox")) atualizarProx(p.nome);
+  if (!busca && $(".wrap")) moverTabela(0);
   if (busca && $("#buscar")) {
     $("#buscar").value = busca.value;
     filtrarEquipe(busca.value);
@@ -185,7 +233,7 @@ function render() {
       $("#buscar").setSelectionRange(cursor, cursor);
     }
   }
-  if (focoDia) $(`[data-dia="${focoDia}"]`)?.focus({ preventScroll: true });
+  if (focoDia) $(`${focoTabela ? "thead " : ""}[data-dia="${focoDia}"]`)?.focus({ preventScroll: true });
   if ($("#equipe-dia").open) exibirDia($("#dia-sel").value);
 }
 
@@ -196,7 +244,10 @@ function filtrarEquipe(valor) {
     linha.hidden = !plain(D.pessoas[i].nome).includes(q);
     if (!linha.hidden) total++;
   });
+  const oculto = $(".wrap").hidden;
   $(".wrap").hidden = !total;
+  $(".table-nav").hidden = !total;
+  if (oculto && total) moverTabela(0);
   $("#resultado").textContent = !q ? "" : total ? `${total} de ${D.pessoas.length} na escala` : "Nenhum nome encontrado.";
 }
 $("#conteudo").addEventListener("input", e => {
@@ -207,7 +258,7 @@ $("#conteudo").addEventListener("input", e => {
 function exibirDia(data) {
   let k = D.dias.findIndex(d => d.data === data);
   if (k < 0) k = hojeIdx();
-  if (k < 0) k = Math.max(0, D.dias.findIndex(d => idDe(dataDe(d.data, D.id)) === D.id));
+  if (k < 0) k = primeiroDiaDoMes();
   const dia = D.dias[k];
   const sel = $("#dia-sel");
   sel.innerHTML = D.dias.map(d => `<option value="${esc(d.data)}">${esc(d.sem)} · ${esc(d.data)}</option>`).join("");
@@ -239,6 +290,8 @@ $("#dia-prox").addEventListener("click", () => mudarDia(D.dias[$("#dia-sel").sel
 $("#dia-sel").addEventListener("change", e => mudarDia(e.target.value));
 $("#dia-fechar").addEventListener("click", () => $("#equipe-dia").close());
 $("#conteudo").addEventListener("click", e => {
+  const controle = e.target.closest("[data-scroll]");
+  if (controle) return moverTabela(Number(controle.dataset.scroll));
   const alvo = e.target.closest("[data-dia]");
   if (!alvo) return;
   mudarDia(D.dias[alvo.dataset.dia]?.data);
@@ -401,8 +454,8 @@ async function atualizarProx(nome) {
   const el2 = $("#prox");
   if (!el2 || el2.dataset.k !== k) return; // a tela mudou enquanto buscava
   el2.innerHTML = "<small>Próxima folga</small>" + (r
-    ? `<b>${esc(r.sem)} ${esc(r.data)}</b><small>${r.n === 1 ? "amanhã" : "em " + r.n + " dias"}</small>`
-    : "<b>—</b><small>não encontrada</small>");
+    ? `<b>${esc(bonito(r.sem))}, ${esc(r.data)}</b><small>${r.n === 1 ? "Amanhã" : "Em " + r.n + " dias"}</small>`
+    : "<b>A definir</b>");
 }
 
 async function carregar() {
