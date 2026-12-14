@@ -1,14 +1,15 @@
 # Programa de escala
 
-Escala de trabalho do Auto Posto. Os funcionários consultam a escala pelo celular, e o administrador marca presença, falta e atestado e vê o resumo da equipe. A escala continua sendo editada no Google Planilhas.
+Escala de trabalho do Auto Posto. Os funcionários consultam a escala pelo celular, e o administrador marca presença, falta e atestado e vê o resumo da equipe. A equipe edita a escala no Excel e o administrador publica uma cópia em CSV pelo painel.
 
 ## Estrutura
 
 ```
-config/meses.json        meses cadastrados (id, nome e link da aba publicada em TSV)
 src/server/              back-end (Node.js, sem dependências externas)
   app.js                 servidor HTTP, rotas da API e arquivos estáticos
-  escala.js              leitura da planilha, cache e regra da virada de mês
+  escala.js              consulta das escalas e regra da virada de mês
+  importar-escala.js     validação do CSV, prévia e publicação mensal
+  publicacoes.js         leitura e gravação de escalas no SQLite local
   presencas.js           presenças e histórico de alterações
   usuarios.js, auth.js   administradores, senhas (scrypt) e sessão
   db.js, migrations/     banco SQLite e migrações em ordem (001_..., 002_...)
@@ -39,7 +40,7 @@ O painel fica em `/admin/`. O banco é o arquivo `data/escala.db`, criado sozinh
 
 O React controla somente o cabeçalho. A consulta e o painel continuam usando o servidor existente. O arquivo `src/web/assets/header.js` é gerado por `npm run build` e servido localmente, sem CDN de JavaScript. Ao iniciar diretamente com `node src/server/index.js`, execute o build antes. No PowerShell que bloqueia scripts, use `npm.cmd` no lugar de `npm`.
 
-## Variáveis de ambiente
+## Variáveis de ambiente do servidor Node local
 
 Configure no ambiente da hospedagem: `SESSION_SECRET` (obrigatória em produção, 32+ caracteres), `DATABASE_FILE` (caminho do banco, num disco persistente), `CONFIAR_PROXY=sim` quando estiver atrás de proxy confiável da hospedagem, e `ADMIN_EMAIL`, `ADMIN_NOME`, `ADMIN_SENHA` para criar o primeiro administrador quando o banco está vazio (remova `ADMIN_SENHA` depois).
 
@@ -51,18 +52,25 @@ Pública: `GET /api/escala/meses`, `GET /api/escala/:AAAA-MM`.
 Login: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/eu`.
 Administrador: `GET /api/chamada?data=AAAA-MM-DD`, `PUT /api/presencas`, `POST /api/presencas/lote`, `GET /api/equipe?mes=AAAA-MM`.
 
-## Adicionar um mês
+Para conferir e publicar um CSV, use `POST /api/admin/escala/importar` com `mes` e `csv`. Envie os mesmos dados com `confirmacao` igual à `revisao` da prévia para publicar.
 
-1. No Google Planilhas, publique a aba do mês: Arquivo > Compartilhar > Publicar na Web, escolha a aba e o formato TSV.
-2. Inclua o mês em `config/meses.json` e publique a alteração.
+## Atualizar a escala pelo painel
+
+1. Edite o arquivo original no Excel. Com a aba do mês aberta, use **Salvar como → CSV UTF-8 (.csv)** para salvar uma cópia.
+2. Em **Admin → Atualizar**, escolha o mês, selecione o CSV e clique em **Conferir alterações**.
+3. Revise os nomes incluídos ou removidos, os turnos e os feriados. Clique em **Publicar escala**. Cada CSV representa a escala completa do mês. Uma célula vazia remove o turno anterior daquele dia e uma pessoa ausente no arquivo sai da escala, com as presenças registradas preservadas.
+
+O CSV segue o layout atual do Excel: datas na parte superior, dias da semana logo abaixo e nomes na primeira coluna. Mantenha todos os dias do mês, em ordem. O importador aceita dias imediatamente anteriores e posteriores à virada, feriados acima das datas, arquivos separados por ponto e vírgula ou vírgula e o CSV antigo do Excel para Windows. Em datas sem ano, confira o ano escolhido no painel.
+
+A primeira publicação cadastra o mês automaticamente. Se outra pessoa publicar depois da prévia, confira as mudanças novamente. O portal consulta o banco ao abrir a página e ao voltar para a aba. Em uma instalação nova, publique a primeira escala pelo painel. O servidor Node grava as escalas no SQLite local.
 
 ## Colocar no ar
 
-O ambiente de produção usa **Cloudflare Pages + Supabase**. O Pages entrega as telas e executa a API de `functions/api/`. O Supabase guarda presenças e histórico no PostgreSQL e autentica os administradores. O Google Planilhas continua como fonte da escala pública.
+O ambiente de produção usa **Cloudflare Pages + Supabase**. O Pages entrega as telas e executa a API de `functions/api/`. O Supabase autentica os administradores e guarda escalas, presenças e histórico no PostgreSQL.
 
 ### 1. Preparar o Supabase
 
-1. Crie um projeto no Supabase e execute [a migração inicial](supabase/migrations/20261209000000_escala.sql) inteira no **SQL Editor**. Ela cria as tabelas, as políticas de acesso e a função transacional usada para marcar presença.
+1. No **SQL Editor** do Supabase, execute em ordem a [migração inicial](supabase/migrations/20261209000000_escala.sql) e a [migração de publicação de escalas](supabase/migrations/20261214000000_publicacoes.sql). Se já aplicou a primeira, execute apenas a segunda. A tabela `escala_publicacoes` permite consulta pública dos meses publicados. A função `escala_publicar` exige administrador ativo e verifica a versão do mês.
 2. Em **Authentication**, mantenha o acesso por e-mail e senha, desative o cadastro público e o login anônimo. Em **Users**, adicione o administrador com senha forte e confirme o e-mail no cadastro manual.
 3. Copie o UUID do usuário criado e execute no SQL Editor, trocando os valores de exemplo:
 
@@ -81,7 +89,7 @@ Uma instalação nova pode começar com as tabelas vazias. Se houver registros r
 npm.cmd run exportar:supabase
 ```
 
-O comando lê `data/escala.db` e grava `data/importar-supabase.sql`, ignorado pelo Git. Também aceita um caminho de origem depois de `--`. Crie no Supabase os administradores vinculados aos registros com os mesmos e-mails do SQLite. Execute o SQL gerado no SQL Editor e confira as contagens antes de excluir a cópia temporária. A importação preserva datas, marcações e histórico em uma transação, aborta se faltar o vínculo de um administrador ou se o destino já contiver registros. As senhas são definidas no Supabase e seus hashes não entram na exportação.
+O comando lê `data/escala.db` e grava `data/importar-supabase.sql`, ignorado pelo Git. Também aceita um caminho de origem depois de `--`. Crie no Supabase os administradores vinculados aos registros com os mesmos e-mails do SQLite. Execute o SQL gerado no SQL Editor e confira as contagens antes de excluir a cópia temporária. A importação preserva escalas locais, datas, marcações e histórico em uma transação. Ela é cancelada se faltar o vínculo de um administrador, se houver marcações ou histórico no destino ou se um mês importado já estiver publicado. As senhas são definidas no Supabase e seus hashes não entram na exportação.
 
 ### 3. Configurar o Cloudflare Pages
 
@@ -105,9 +113,9 @@ O Dockerfile e os comandos `npm start`, `npm run criar-admin` e `npm run backup`
 ### 4. Validar antes de divulgar a URL
 
 1. Abra `/api/saude` e confirme o JSON `{"ok":true}`. Ele verifica se a Function está respondendo e se a configuração tem o formato esperado.
-2. Confira a escala real e a troca de mês. A saúde da API não comprova que o Google Planilhas ou o Supabase estão acessíveis.
+2. Abra `/api/escala/meses` e confira a lista de meses. Um banco recém-criado retorna `[]`.
 3. Em uma aba anônima, confira que `/api/auth/eu` retorna `401`. Entre em `/admin/` com o administrador provisionado e confira chamada, resumo e histórico. Para testar marcações com dados fictícios, use um projeto Supabase de teste, pois desfazer a marcação ainda deixa histórico.
-4. Em cada virada de mês, publique a nova aba em TSV e atualize `config/meses.json`. O acesso à escala pública expõe nomes e turnos. Confirme que esse acesso é adequado à equipe antes de divulgar o endereço.
+4. Em **Atualizar**, confira a prévia de um CSV e publique o mês. Verifique o resultado no portal e na chamada. O acesso à escala pública expõe nomes e turnos. Confirme que esse acesso é adequado à equipe antes de divulgar o endereço.
 
 Para validar o Pages na sua máquina com um Supabase de teste, copie `.dev.vars.example` para `.dev.vars`, preencha com o projeto de teste e execute:
 
