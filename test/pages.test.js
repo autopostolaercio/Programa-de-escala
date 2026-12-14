@@ -67,6 +67,19 @@ test("Pages entrega a escala pública sem autenticar e rejeita escrita de outra 
   assert.deepEqual(chamadas.map(c => c.url.pathname), ["/rest/v1/escala_publicacoes"]);
 });
 
+test("Pages consulta o Supabase sem exigir a flag fetch_redirect_error nem seguir redirecionamentos", async () => {
+  const pedidos = [];
+  const handler = criarFuncaoPages({ buscar: async (url, opcoes) => {
+    pedidos.push({ origem: url.origin, redirect: opcoes.redirect });
+    return Response.redirect("https://outro.exemplo.test/", 307);
+  } });
+  const request = new Request("https://escala.pages.dev/api/auth/eu", { headers: sessao });
+  const resposta = await handler({ request, env });
+  assert.deepEqual(pedidos, [{ origem: env.SUPABASE_URL, redirect: "manual" }]);
+  assert.equal(resposta.status, 503);
+  assert.match((await resposta.json()).erro, /redirecionou/);
+});
+
 test("login do administrador usa apenas o JWT em cookie e o logout limpa a sessão", async () => {
   const { chamar } = preparar();
   const r = await chamar("/api/auth/login", login);

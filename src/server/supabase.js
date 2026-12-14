@@ -26,11 +26,15 @@ export function conectarSupabase({ SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY }, bus
       method: dados === undefined ? "GET" : "POST",
       headers,
       body: dados === undefined ? undefined : JSON.stringify(dados),
-      redirect: "error",
+      // O Pages aceita "manual" mesmo sem a flag fetch_redirect_error.
+      redirect: "manual",
       signal: AbortSignal.timeout(10000)
     }).catch(() => {
       throw new ErroHttp(503, "Não foi possível conectar ao banco. Tente novamente.");
     });
+    if (resposta.status >= 300 && resposta.status < 400) {
+      throw new ErroHttp(503, "O Supabase redirecionou a consulta. Confira a URL do projeto.");
+    }
     const json = await resposta.json().catch(() => null);
     return { status: resposta.status, ok: resposta.ok, json };
   }
