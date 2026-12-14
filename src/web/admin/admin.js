@@ -34,13 +34,45 @@ let aba = "hoje", dia = hoje(), itens = [], temEscala = true, erro = "", cg = fa
 let eq = { a: hoje().getFullYear(), m: hoje().getMonth() + 1 }, pessoas = [], aberto = null;
 const novaImportacao = () => ({ mes: iso(hoje()).slice(0, 7) });
 let importacao = novaImportacao();
+let buscaEquipe = "";
 
 /* ===== TELAS ===== */
-const topo = (t, p) => `<header class="tp"><span class="admin-brand">${icon("brand")}</span><div><span class="eyebrow">AUTO POSTO · ADMINISTRAÇÃO</span><h1>${esc(t)}</h1><p>${esc(p)}</p></div><span class="admin-badge">${icon("shield")}Painel administrativo</span></header>`;
-const nav = () => `<nav class="nav" aria-label="Painel administrativo"><button data-a="aba" data-v="hoje" aria-pressed="${aba === "hoje"}" class="${aba === "hoje" ? "on" : ""}">${icon("check")}Chamada</button>`
-  + `<button data-a="aba" data-v="equipe" aria-pressed="${aba === "equipe"}" class="${aba === "equipe" ? "on" : ""}">${icon("users")}Equipe</button>`
-  + `<button data-a="aba" data-v="importar" aria-pressed="${aba === "importar"}" class="${aba === "importar" ? "on" : ""}">${icon("grid")}Atualizar</button>`
-  + `<a href="/">${icon("calendar")}Escala</a><button data-a="sair">${icon("exit")}Sair</button></nav>`;
+const secoes = [
+  ["hoje", "Chamada", "clipboard"],
+  ["equipe", "Equipe", "users"],
+  ["importar", 'Atualizar<span class="complemento"> escala</span>', "upload"]
+];
+function topo(titulo, descricao, periodo = "") {
+  return `<nav class="nav" aria-label="Painel administrativo">
+    <div class="nav-marca">${icon("brand")}<div>Escala do Posto<small>Administração</small></div></div>
+    <div class="nav-abas">${secoes.map(([id, label, simbolo]) =>
+      `<button data-a="aba" data-v="${id}" aria-pressed="${aba === id}">${icon(simbolo)}<span>${label}</span></button>`).join("")}</div>
+    <div class="nav-links"><a href="/">${icon("calendar")}<span>Ver escala</span></a>
+      <button data-a="sair">${icon("exit")}Sair</button></div>
+  </nav>
+  <div class="bd"><header class="tp"><div><h1>${esc(titulo)}</h1><p>${esc(descricao)}</p></div>${periodo}</header>`;
+}
+
+function seletor(acao, unidade, meio) {
+  return `<div class="mb">
+    <button data-a="${acao}" data-d="-1" aria-label="${unidade} anterior">${icon("back")}</button>
+    ${meio}
+    <button data-a="${acao}" data-d="1" aria-label="Próximo ${unidade.toLowerCase()}">${icon("arrow")}</button>
+  </div>`;
+}
+
+function estadoVazio(titulo, mensagem, importar = false) {
+  return `<section class="vazio"><span class="icon-box">${icon("calendar")}</span>
+    <h2>${titulo}</h2><p>${mensagem}</p>
+    ${importar ? `<button class="all" data-a="aba" data-v="importar">${icon("upload")}Atualizar escala</button>` : ""}
+  </section>`;
+}
+
+const simbolos = { presente: "check", falta: "close", atestado: "medical" };
+const avatar = nome => `<span class="avatar" aria-hidden="true">${esc(nome.trim().split(/\s+/).slice(0, 2).map(parte => parte[0]).join("").toUpperCase())}</span>`;
+const resumo = (presentes, faltas, atestados) => `<div class="stats">
+  ${stat(presentes, "Presenças", "check")}${stat(faltas, "Faltas", "close")}${stat(atestados, "Atestados", "medical")}
+</div>`;
 
 function login(msg, email = "") {
   app.innerHTML = `<header class="login-brand"><span class="admin-brand">${icon("brand")}</span><span class="eyebrow">ESCALA DO POSTO</span><h1>Gestão da <span>equipe.</span></h1><a href="/">${icon("back")}Voltar para a escala</a></header>`
@@ -49,62 +81,121 @@ function login(msg, email = "") {
     + (msg ? `<p class="msg" role="alert">${esc(msg)}</p>` : "") + `<button class="all">Entrar no painel${icon("arrow")}</button><p class="login-note">${icon("info")}Use as credenciais fornecidas pelo responsável pelo posto.</p></form>`;
 }
 function viewHoje() {
-  const total = itens.length, feitos = itens.filter(p => p.situacao).length, faltas = itens.filter(p => p.situacao === "falta").length;
-  const eh = dia.getTime() === hoje().getTime();
-  let h = topo("Chamada", cap(SEM[dia.getDay()]) + ", " + dia.getDate() + " de " + MESN[dia.getMonth()])
-    + nav() + `<div class="bd"><div class="mb"><button data-a="dia" data-d="-1" aria-label="Dia anterior">‹</button>`
-    + `<button class="c" data-a="hojebtn">${eh ? "Hoje" : "Voltar para hoje"}</button><button data-a="dia" data-d="1" aria-label="Próximo dia">›</button></div>`;
+  const data = cap(SEM[dia.getDay()]) + ", " + dia.getDate() + " de " + MESN[dia.getMonth()] + " de " + dia.getFullYear();
+  const atual = dia.getTime() === hoje().getTime();
+  const periodo = seletor("dia", "Dia", `<button class="c" data-a="hojebtn">${icon("calendar")}${atual ? "Hoje" : "Voltar para hoje"}</button>`);
+  let h = topo("Chamada", data, periodo);
   if (erro) h += `<p class="msg" role="alert">${esc(erro)}</p>`;
-  if (cg) return h + `<p class="vazio loading" role="status">Carregando…</p></div>`;
-  if (!temEscala) return h + `<p class="vazio">A escala deste dia não está disponível. Confira o período selecionado.</p></div>`;
-  if (!total) return h + `<p class="vazio">Ninguém está escalado para trabalhar neste dia.</p></div>`;
-  h += `<div class="stats" aria-label="Resumo da chamada">${stat(total, "Pessoas na chamada", "users")}${stat(itens.filter(p => p.situacao === "presente").length, "Presenças confirmadas", "check")}${stat(total - feitos, "Aguardando marcação", "clock")}</div>`;
-  h += `<div class="chamada-resumo"><div class="prog"><div class="t"><span>${feitos} de ${total} marcados</span><span style="color:var(--no)">${faltas ? faltas + (faltas > 1 ? " faltas" : " falta") : ""}</span></div>`
-    + `<div class="b" role="progressbar" aria-label="Chamada concluída" aria-valuenow="${feitos}" aria-valuemin="0" aria-valuemax="${total}"><i style="width:${Math.round(feitos / total * 100)}%"></i></div></div>`
-    + `<button class="all" data-a="todos" ${feitos === total ? "disabled" : ""}>${icon("check")}Marcar pendentes como presentes</button></div><div class="section-head"><div><h2>Chamada da equipe</h2><p>Selecione a situação de cada pessoa.</p></div><span class="pill">${total} pessoas</span></div><div class="registros">`;
-  itens.forEach(p => {
-    h += `<div class="card registro"><div class="rw"><span class="nm">${esc(bonito(p.funcionario))}</span><span class="st ${p.situacao || ""}">${p.situacao ? ROT[p.situacao] + " " + hhmm(p.marcadoEm) : "sem marcação"}</span></div>`
-      + `<div class="tn">${p.foraDaEscala ? "Fora da escala neste dia" : esc(turnoTxt(p.turno))}</div><div class="bt">`
-      + ["presente", "falta", "atestado"].map(s => `<button data-a="marcar" data-n="${esc(p.funcionario)}" data-s="${s}" aria-pressed="${p.situacao === s}">${ROT[s]}</button>`).join("")
-      + `</div></div>`;
-  });
-  return h + `</div></div>`;
+  if (cg) return h + '<p class="vazio loading" role="status">Carregando…</p></div>';
+  if (erro && !itens.length) return h + '<button class="all" data-a="aba" data-v="hoje">Tentar novamente</button></div>';
+  if (!temEscala) return h + estadoVazio("Escala indisponível", "Escolha outra data ou publique a escala do mês.", true) + "</div>";
+  if (!itens.length) return h + estadoVazio("Dia sem turnos", "Ninguém está escalado para trabalhar neste dia.") + "</div>";
+
+  const total = itens.length;
+  const contar = situacao => itens.filter(p => p.situacao === situacao).length;
+  const feitos = itens.filter(p => p.situacao).length;
+  const faltam = total - feitos;
+  const porcentagem = Math.round(feitos / total * 100);
+  h += `<section class="painel-resumo" aria-label="Resumo da chamada">
+    <div class="progresso">
+      <div class="anel" role="progressbar" aria-label="Chamada concluída" aria-valuenow="${feitos}" aria-valuemin="0" aria-valuemax="${total}" style="--progresso:${porcentagem}%"><b>${porcentagem}%</b></div>
+      <div><strong>${feitos} de ${total}</strong><small>${faltam ? "Chamada em andamento" : "Chamada concluída"}</small></div>
+    </div>
+    ${resumo(contar("presente"), contar("falta"), contar("atestado"))}
+  </section>
+  <section class="registros">
+    <div class="section-head">
+      <div><h2>Equipe do dia</h2><p>${faltam ? (faltam === 1 ? "1 marcação pendente" : faltam + " marcações pendentes") : "Todos os registros foram preenchidos"}</p></div>
+      ${faltam ? `<button class="all" data-a="todos">${icon("check")}Marcar pendentes como presentes</button>` : ""}
+    </div>
+    <div class="colunas registro" aria-hidden="true"><span>Funcionário</span><span>Turno</span><span>Marcar situação</span></div>`;
+  for (const p of itens) {
+    const nome = esc(bonito(p.funcionario));
+    const status = p.situacao ? ROT[p.situacao] + " · " + hhmm(p.marcadoEm) : "Pendente";
+    h += `<div class="registro pessoa">
+      <div class="rw">${avatar(p.funcionario)}<div><span class="nm">${nome}</span><span class="st ${p.situacao || ""}">${status}</span></div></div>
+      <div class="tn">${icon("clock")}${p.foraDaEscala ? "Fora da escala" : esc(turnoTxt(p.turno))}</div>
+      <div class="bt" role="group" aria-label="Situação de ${nome}">
+        ${Object.keys(ROT).map(s => `<button data-a="marcar" data-n="${esc(p.funcionario)}" data-s="${s}" aria-pressed="${p.situacao === s}">${icon(simbolos[s])}${ROT[s]}</button>`).join("")}
+      </div></div>`;
+  }
+  return h + "</section></div>";
 }
+
 function viewEquipe() {
-  let h = topo("Equipe", "Faltas e atestados por pessoa")
-    + nav() + `<div class="bd"><div class="mb"><button data-a="meseq" data-d="-1" aria-label="Mês anterior">‹</button>`
-    + `<div class="c">${cap(MESN[eq.m - 1])} de ${eq.a}</div><button data-a="meseq" data-d="1" aria-label="Próximo mês">›</button></div>`;
-  if (erro) h += `<p class="msg" role="alert">${esc(erro)}</p>`;
-  if (cg) return h + `<p class="vazio loading" role="status">Carregando…</p></div>`;
-  if (!pessoas.length) return h + `<p class="vazio">Sem dados neste mês.</p></div>`;
-  h += `<div class="stats" aria-label="Resumo da equipe">${stat(pessoas.reduce((n, p) => n + p.presencas, 0), "Presenças no mês", "check")}${stat(pessoas.reduce((n, p) => n + p.faltas, 0), "Faltas no mês", "users")}${stat(pessoas.reduce((n, p) => n + p.atestados, 0), "Dias de atestado", "shield")}</div><div class="section-head"><div><h2>Resumo por pessoa</h2><p>Selecione um nome para consultar o histórico.</p></div><span class="pill">${pessoas.length} pessoas</span></div><div class="registros">`;
-  pessoas.forEach(p => {
-    h += `<div class="card equipe-registro"><button class="nm" data-a="ver" data-n="${esc(p.funcionario)}" aria-expanded="${aberto === p.funcionario}">${esc(bonito(p.funcionario))}</button>`
-      + `<div class="chs"><span class="f">Faltas ${p.faltas}</span><span class="a">Atestado ${p.atestados} ${p.atestados === 1 ? "dia" : "dias"}</span><span class="p">Presenças ${p.presencas}</span></div>`;
-    if (aberto === p.funcionario) {
-      h += `<div class="historico">`;
-      h += p.registros.length ? p.registros.map(x => {
+  const periodo = seletor("meseq", "Mês", `<div class="c">${icon("calendar")}${cap(MESN[eq.m - 1])} de ${eq.a}</div>`);
+  let h = topo("Equipe", "Histórico de presenças, faltas e atestados", periodo);
+  if (erro) return h + `<p class="msg" role="alert">${esc(erro)}</p><button class="all" data-a="aba" data-v="equipe">Tentar novamente</button></div>`;
+  if (cg) return h + '<p class="vazio loading" role="status">Carregando…</p></div>';
+  if (!pessoas.length) return h + estadoVazio("Mês sem registros", "Escolha outro mês ou publique a escala da equipe.", true) + "</div>";
+  const soma = campo => pessoas.reduce((total, p) => total + p[campo], 0);
+  h += `<section class="painel-resumo" aria-label="Resumo da equipe">
+    <div class="progresso"><span class="icone-equipe">${icon("users")}</span><div><strong>${pessoas.length}</strong><small>${pessoas.length === 1 ? "Pessoa na equipe" : "Pessoas na equipe"}</small></div></div>
+    ${resumo(soma("presencas"), soma("faltas"), soma("atestados"))}
+  </section>
+  <section class="registros">
+    <div class="section-head"><div><h2>Resumo por pessoa</h2><p>Selecione um nome para ver o histórico.</p></div>
+    <label class="busca">${icon("search")}<input id="buscar-equipe" aria-label="Buscar por nome" type="search" placeholder="Buscar por nome" value="${esc(buscaEquipe)}"></label></div>
+    <div class="colunas equipe-linha" aria-hidden="true"><span>Funcionário</span><span>Presenças</span><span>Faltas</span><span>Atestados</span></div>
+    <p id="sem-resultado" role="status" hidden>Nenhum nome encontrado.</p>`;
+  for (const p of pessoas) {
+    const expandido = aberto === p.funcionario;
+    h += `<div class="equipe-registro pessoa">
+      <button class="equipe-linha" data-a="ver" data-n="${esc(p.funcionario)}" aria-expanded="${expandido}">
+        <span class="rw">${avatar(p.funcionario)}<span class="nm">${esc(bonito(p.funcionario))}</span></span>
+        <span class="total presente">${p.presencas}<small>Presenças</small></span>
+        <span class="total falta">${p.faltas}<small>Faltas</small></span>
+        <span class="total atestado">${p.atestados}<small>Atestados</small></span>
+        ${icon("chevron-down")}
+      </button>`;
+    if (expandido) {
+      const registros = p.registros.map(x => {
         const [y, mo, d] = x.data.split("-").map(Number);
-        return `<div class="hr"><i>${SEM3[new Date(y, mo - 1, d).getDay()]} ${d}/${mo}</i><span class="st ${x.situacao}">${ROT[x.situacao]}</span></div>`;
-      }).join("") : `<p class="st" style="margin:8px 0 0">Nenhuma marcação neste mês.</p>`;
-      h += `</div>`;
+        const sem = SEM3[new Date(y, mo - 1, d).getDay()];
+        return `<div class="hr"><time datetime="${esc(x.data)}">${cap(sem)}, ${d}/${mo}</time><span class="st ${x.situacao}">${ROT[x.situacao]}</span></div>`;
+      });
+      h += `<div class="historico">${registros.join("") || "<p>Nenhuma marcação neste mês.</p>"}</div>`;
     }
-    h += `</div>`;
-  });
-  return h + `</div></div>`;
+    h += "</div>";
+  }
+  return h + "</section></div>";
 }
+
+function filtrarEquipe() {
+  const normalizar = nome => nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const filtro = normalizar(buscaEquipe);
+  const linhas = app.querySelectorAll(".equipe-registro");
+  let visiveis = 0;
+  linhas.forEach((linha, i) => {
+    linha.hidden = !normalizar(pessoas[i].funcionario).includes(filtro);
+    if (!linha.hidden) visiveis++;
+  });
+  app.querySelector("#sem-resultado").hidden = visiveis > 0;
+}
+
 function viewImportar() {
-  let html = topo("Atualizar escala", "Publique a escala do mês a partir de um CSV do Excel") + nav() + '<div class="bd">';
+  let html = topo("Atualizar escala", "Publique a escala do mês a partir de um CSV do Excel");
   const { mes, ocupada, erro: falha, resultado, arquivo } = importacao;
   if (falha) html += `<p class="msg" role="alert">${esc(falha)}</p>`;
   if (ocupada) return html + `<p class="vazio loading" role="status">${esc(ocupada)}</p></div>`;
-  if (!resultado) return html + `<form id="importar-escala" class="card importacao">
-    <label for="mes-csv">Mês da escala<input id="mes-csv" name="mes" type="month" min="1900-01" value="${esc(mes)}" required></label>
-    <label for="arquivo-csv">Arquivo da escala<input id="arquivo-csv" name="csv" type="file" accept=".csv,text/csv" aria-describedby="ajuda-csv" ${importacao.csv ? "" : "required"}></label>
-    ${arquivo ? `<p class="importacao-arquivo">Arquivo selecionado: ${esc(arquivo)}</p>` : ""}
-    <p id="ajuda-csv">No Excel, abra a aba do mês e salve uma cópia como <strong>CSV UTF-8 (.csv)</strong>.</p>
-    <button type="submit" class="all">Conferir alterações ${icon("arrow")}</button>
-  </form></div>`;
+  if (!resultado) return html + `<div class="envio-layout">
+    <form id="importar-escala" class="card importacao">
+      <label for="mes-csv">Mês da escala<input id="mes-csv" name="mes" type="month" min="1900-01" value="${esc(mes)}" required></label>
+      <label class="arquivo" for="arquivo-csv">
+        <input id="arquivo-csv" name="csv" type="file" accept=".csv,text/csv" aria-label="Arquivo da escala" aria-describedby="ajuda-csv" ${importacao.csv ? "" : "required"}>
+        <span class="icon-box">${icon("upload")}</span>
+        <strong id="nome-arquivo">${esc(arquivo || "Selecionar arquivo CSV")}</strong>
+        <span id="ajuda-csv">CSV do Excel · Até 95 KB</span>
+      </label>
+      <button type="submit" class="all">Conferir alterações ${icon("arrow")}</button>
+    </form>
+    <aside class="guia">
+      <h2>Antes de publicar</h2>
+      <div>${icon("calendar")}<p><b>Confira o mês</b>Inclua todos os dias em ordem, com os dias da semana na linha seguinte.</p></div>
+      <div>${icon("grid")}<p><b>Salve uma cópia</b>No Excel, selecione a aba do mês e salve como CSV UTF-8 (.csv).</p></div>
+      <div>${icon("users")}<p><b>Revise a equipe</b>A publicação substitui a escala inteira do mês. Confira os nomes e os turnos na prévia.</p></div>
+    </aside>
+  </div></div>`;
 
   const { publicado, precisaPublicar, novoMes, pessoas: total, dias, alteracoes } = resultado;
   const [ano, numero] = resultado.mes.split("-").map(Number);
@@ -129,7 +220,18 @@ function viewImportar() {
     <button type="button" class="importacao-secundario" data-a="limpar-importacao">Escolher outro CSV</button></div></section></div>`;
   return html;
 }
-const desenhar = () => { app.innerHTML = aba === "importar" ? viewImportar() : aba === "hoje" ? viewHoje() : viewEquipe(); };
+
+function desenhar() {
+  const foco = document.activeElement?.closest("button[data-a]");
+  app.innerHTML = aba === "importar" ? viewImportar() : aba === "hoje" ? viewHoje() : viewEquipe();
+  if (app.querySelector("#buscar-equipe")) filtrarEquipe();
+  if (foco) {
+    const alvo = [...app.querySelectorAll("button[data-a]")].find(b =>
+      b.dataset.a === foco.dataset.a && b.dataset.n === foco.dataset.n &&
+      b.dataset.s === foco.dataset.s && b.dataset.v === foco.dataset.v && b.dataset.d === foco.dataset.d);
+    alvo?.focus({ preventScroll: true });
+  }
+}
 
 /* ===== DADOS ===== */
 const sessaoExpirou = () => { importacao = novaImportacao(); login("Sua sessão expirou. Entre de novo."); };
@@ -213,6 +315,18 @@ const marcar = (nome, s) => { const item = itens.find(p => p.funcionario === nom
 const todos = () => { const pend = itens.filter(p => !p.situacao); if (pend.length) aplicar(pend.map(item => ({ item, situacao: "presente" }))); };
 
 /* ===== EVENTOS ===== */
+app.addEventListener("input", e => {
+  if (e.target.id === "buscar-equipe") {
+    buscaEquipe = e.target.value;
+    filtrarEquipe();
+  }
+  if (e.target.id === "arquivo-csv") {
+    const arquivo = e.target.files[0];
+    const nome = arquivo?.name || importacao.arquivo;
+    app.querySelector("#nome-arquivo").textContent = nome || "Selecionar arquivo CSV";
+    e.target.closest("label").classList.toggle("selecionado", Boolean(nome));
+  }
+});
 app.addEventListener("click", async e => {
   const b = e.target.closest("[data-a]");
   if (!b) return;
@@ -222,7 +336,15 @@ app.addEventListener("click", async e => {
   else if (a === "dia") { dia = new Date(dia.getFullYear(), dia.getMonth(), dia.getDate() + +b.dataset.d); carregarDia(); }
   else if (a === "hojebtn") { dia = hoje(); carregarDia(); }
   else if (a === "aba") {
+    if (aba === "importar" && b.dataset.v === aba) return;
+    const origem = aba;
     aba = b.dataset.v;
+    buscaEquipe = "";
+    aberto = null;
+    if (aba === "importar" && !importacao.csv && !importacao.resultado && !importacao.ocupada) {
+      importacao.mes = origem === "equipe" ? iso(new Date(eq.a, eq.m - 1, 1)).slice(0, 7) : iso(dia).slice(0, 7);
+    }
+    window.scrollTo(0, 0);
     if (aba === "importar") desenhar();
     else if (aba === "equipe") carregarEquipe();
     else carregarDia();
