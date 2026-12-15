@@ -75,7 +75,7 @@ const resumo = (presentes, faltas, atestados) => `<div class="stats">
 </div>`;
 
 function login(msg, email = "") {
-  app.innerHTML = `<header class="login-brand"><span class="admin-brand">${icon("brand")}</span><span class="eyebrow">ESCALA DO POSTO</span><h1>Gestão da <span>equipe.</span></h1><a href="/">${icon("back")}Voltar para a escala</a></header>`
+  app.innerHTML = `<header class="login-brand"><span class="admin-brand">${icon("brand")}</span><span class="eyebrow">ESCALA DO POSTO</span><h1>Gestão da <span>equipe</span></h1><a href="/">${icon("back")}Voltar para a escala</a></header>`
     + `<form class="card login-form"><span class="icon-box">${icon("shield")}</span><span class="eyebrow">ÁREA ADMINISTRATIVA</span><h2>Acessar o painel</h2><p class="login-intro">Publique a escala, registre presenças e consulte o histórico da equipe.</p><label for="em">E-mail<input id="em" type="email" autocomplete="username" placeholder="seu@email.com" value="${esc(email)}" required></label>`
     + `<label for="sn">Senha<input id="sn" type="password" autocomplete="current-password" placeholder="Digite sua senha" required></label>`
     + (msg ? `<p class="msg" role="alert">${esc(msg)}</p>` : "") + `<button class="all">Entrar no painel${icon("arrow")}</button><p class="login-note">${icon("info")}Use as credenciais fornecidas pelo responsável pelo posto.</p></form>`;

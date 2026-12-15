@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 238 210" fill="none">
+  <defs>
+    <pattern id="pontos" width="10" height="10" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#32866d"/>
+    </pattern>
+    <linearGradient id="papel" x2=".2" y2="1">
+      <stop stop-color="#bcf1d6"/><stop offset="1" stop-color="#65b699"/>
+    </linearGradient>
+  </defs>
+  <circle cx="119" cy="111" r="87" fill="#063c32"/>
+  <path fill="url(#pontos)" d="M12 61h66v98H12zM161 29h61v110h-61z"/>
+  <path stroke="#24705b" stroke-dasharray="4 5" d="M5 143q4 45 94 30t126-83q15-49-62-33"/>
+  <g transform="rotate(-12 113 108)">
+    <rect x="62" y="42" width="102" height="136" rx="12" fill="#002d25" stroke="#002d25" stroke-width="5"/>
+    <rect x="60" y="37" width="102" height="136" rx="12" fill="#07624f" stroke="#309478" stroke-width="2"/>
+    <path d="M69 49h84v91l-25 22H69Z" fill="url(#papel)"/>
+    <path d="m128 162 5-22h20" fill="#e4fff3"/>
+    <path fill="#063d35" d="M89 56V43q0-5 5-5h6a11 11 0 0 1 22 0h6q5 0 5 5v13z"/>
+    <rect x="92" y="41" width="38" height="11" rx="3" fill="#ffcc19"/>
+    <circle cx="111" cy="37" r="4" stroke="#ffcc19" stroke-width="4"/>
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <path stroke="#31836b" stroke-width="4" d="M105 76h32m-32 24h32m-32 24h20"/>
+      <path stroke="#005143" stroke-width="3" d="m80 74 5 5 10-11m-15 30 5 5 10-11m-15 30 5 5 10-11"/>
+      <path stroke="#43866e" stroke-width="2" d="M81 145h29"/>
+    </g>
+  </g>
+  <g transform="rotate(29 169 107)">
+    <path fill="#ffcc19" d="M162 58h15v85l-7.5 20-7.5-20Z"/>
+    <path fill="#ed932b" d="M172 65h5v78l-5 3Z"/>
+    <path fill="#fff2be" d="m162 143 6 2 4-2h5l-7.5 20Z"/>
+    <path fill="#115d4d" d="m166 154 3.5 9 3.5-9Z"/>
+    <rect x="162" y="52" width="15" height="11" rx="3" fill="#fda174"/>
+    <path stroke="#fff2be" stroke-width="6" d="M162 65h15"/>
+  </g>
+  <path stroke="#ffcc19" stroke-linecap="round" stroke-width="2.5" d="m33 45 8 6m2-21 5 11m-22 18 9 2m156 99h12m-6-6v12"/>
+  <circle cx="172" cy="32" r="3" fill="#7ad7b7"/>
+  <circle cx="41" cy="130" r="5" stroke="#46ac8e" stroke-width="2"/>
+</svg>
