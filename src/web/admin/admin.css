@@ -144,7 +144,7 @@ button.equipe-linha[aria-expanded=true] { background: var(--color-green-bg); }
   .nav { position: static; width: 100%; flex-flow: row wrap; align-items: center; justify-content: space-between; padding: 12px 24px; }
   .nav-marca { border: 0; padding: 0; }
   .nav-links { display: flex; padding: 0; margin: 0; border: 0; }
-  .nav::after { display: none; }
+  .nav::after { flex: 0 0 60px; height: 52px; min-height: 0; margin: 0 12px 0 auto; background-position: center; background-size: contain; }
   .nav-abas { display: flex; order: 3; width: 100%; margin-top: 12px; }
   .nav-abas button { flex: 1; justify-content: center; }
   .bd { padding-top: 24px; }
@@ -158,6 +158,7 @@ button.equipe-linha[aria-expanded=true] { background: var(--color-green-bg); }
   .nav-marca { gap: 8px; font-size: 15px; }
   .nav-marca .icon { width: 30px; }
   .nav-marca small { font-size: 11px; }
+  .nav::after { flex-basis: 48px; height: 44px; margin-right: 6px; }
   .nav-abas .icon, .nav-links .icon { width: 17px; }
   .nav-abas, .nav-links { gap: 4px; }
   .nav button, .nav a { gap: 6px; padding: 8px 5px; min-height: 44px; min-width: 44px; font-size: 12px; justify-content: center; }
@@ -206,6 +207,7 @@ button.equipe-linha[aria-expanded=true] { background: var(--color-green-bg); }
   .nav-links a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-width: 359px) {
+  .nav::after { flex-basis: 38px; margin-right: 0; }
   .bt .icon, .tn .icon { display: none; }
   .tn { max-width: 104px; }
 }

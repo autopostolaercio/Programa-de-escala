@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" preserveAspectRatio="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200" viewBox="0 0 400 200" preserveAspectRatio="none">
   <defs>
     <linearGradient id="ceu" x2="0" y2="1">
       <stop stop-color="#ffcd32"/><stop offset=".56" stop-color="#ffe68b"/><stop offset="1" stop-color="#ed9c49"/>

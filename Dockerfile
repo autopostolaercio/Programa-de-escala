@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --include=dev
 COPY src/client ./src/client
+COPY src/web ./src/web
 COPY scripts/build-client.mjs ./scripts/build-client.mjs
 RUN npm run build
 

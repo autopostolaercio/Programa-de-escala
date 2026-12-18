@@ -3,8 +3,15 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 export const options = {
-  entryPoints: ['src/client/header.jsx'],
-  outfile: 'src/web/assets/header.js',
+  entryPoints: [
+    'src/client/header.jsx',
+    'src/web/css/escala.css', 'src/web/js/escala.js',
+    'src/web/admin/admin.css', 'src/web/admin/admin.js',
+  ],
+  entryNames: '[name]',
+  outdir: 'src/web/assets',
+  // As ilustrações do calendário e do painel viajam no próprio CSS.
+  loader: { '.svg': 'dataurl' },
   bundle: true,
   jsx: 'automatic',
   platform: 'browser',

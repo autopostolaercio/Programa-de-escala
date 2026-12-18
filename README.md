@@ -38,7 +38,7 @@ npm test
 
 O painel fica em `/admin/`. O banco é o arquivo `data/escala.db`, criado sozinho na primeira execução.
 
-O React controla somente o cabeçalho. A consulta e o painel continuam usando o servidor existente. O arquivo `src/web/assets/header.js` é gerado por `npm run build` e servido localmente, sem CDN de JavaScript. Ao iniciar diretamente com `node src/server/index.js`, execute o build antes. No PowerShell que bloqueia scripts, use `npm.cmd` no lugar de `npm`.
+O React controla somente o cabeçalho. O comando `npm run build` gera os scripts e estilos da consulta e do painel em `src/web/assets/`. Os estilos já incluem as ilustrações da estrada e da prancheta. Ao iniciar diretamente com `node src/server/index.js`, execute o build antes. No PowerShell que bloqueia scripts, use `npm.cmd` no lugar de `npm`.
 
 ## Variáveis de ambiente do servidor Node local
 
