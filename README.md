@@ -18,6 +18,7 @@ functions/api/           API de produção no Cloudflare Pages
 supabase/migrations/     tabelas, permissões e transações do PostgreSQL
 src/web/                 front-end
   index.html, css/, js/  página dos funcionários
+  css/tokens.css         cores, tipografia e espaçamentos compartilhados
   admin/                 painel do administrador
   assets/                bundle React gerado pelo build (não versionado)
 scripts/                 build, desenvolvimento, criar-admin.js e backup.js
