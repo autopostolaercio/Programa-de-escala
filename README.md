@@ -61,6 +61,8 @@ Para conferir e publicar um CSV, use `POST /api/admin/escala/importar` com `mes`
 2. Em **Admin → Atualizar**, escolha o mês, selecione o CSV e clique em **Conferir alterações**.
 3. Revise os nomes incluídos ou removidos, os turnos e os feriados. Clique em **Publicar escala**. Cada CSV representa a escala completa do mês. Uma célula vazia remove o turno anterior daquele dia e uma pessoa ausente no arquivo sai da escala, com as presenças registradas preservadas.
 
+Para atualizar só o fim de um mês já publicado, mantenha o mês completo no CSV e inclua na primeira coluna, acima das datas, a indicação `A partir de 30/12: nova escala`, com a data desejada. Confira o início na prévia. O sistema atualiza os turnos da equipe do arquivo dessa data até o fim do mês, preservando o calendário e os funcionários ausentes do CSV. A primeira publicação inclui o mês inteiro.
+
 O CSV segue o layout atual do Excel: datas na parte superior, dias da semana logo abaixo e nomes na primeira coluna. Mantenha todos os dias do mês, em ordem. O importador aceita dias imediatamente anteriores e posteriores à virada, feriados acima das datas, arquivos separados por ponto e vírgula ou vírgula e o CSV antigo do Excel para Windows. Em datas sem ano, confira o ano escolhido no painel.
 
 A primeira publicação cadastra o mês automaticamente. Se outra pessoa publicar depois da prévia, confira as mudanças novamente. O portal consulta o banco ao abrir a página e ao voltar para a aba. Em uma instalação nova, publique a primeira escala pelo painel. O servidor Node grava as escalas no SQLite local.

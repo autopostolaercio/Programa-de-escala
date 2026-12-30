@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { prepararCsv, compararEscalas } from "../src/server/importar-escala.js";
+import { prepararCsv, compararEscalas, importarEscala } from "../src/server/importar-escala.js";
 
 const dez = "2026-12";
 const datas = ["30/11/2026", ...Array.from({ length: 31 }, (_, i) => `${i + 1}/12/2026`), "1/1/2027"];
@@ -64,6 +64,38 @@ test("importa a escala 5x2 sem setores, totais de folgas, cobertura ou legenda",
   assert.deepEqual(dados.pessoas[0].turnos, dias.map(() => "CXM"));
   assert.equal(dados.pessoas[2].turnos[1], "Férias");
   assert.throws(() => prepararCsv(arquivo, "2028-01"), /ano do título/);
+});
+
+test("a escala ajustada preserva os dias anteriores, feriados e turnos de janeiro", async () => {
+  const aviso = "Dias antes de 30/12: escala anterior (cinza). A partir de 30/12: nova escala.";
+  const arquivo = aviso + "\n" + csv([
+    ["MANHÃ — caixa e pista (5:40 às 14:00)"],
+    ["ESTOQUE / LOJA MANHÃ (7:00)"],
+    ["TARDE — caixa e pista (13:40 às 22:00)"],
+    ["FRENTISTA DA TARDE — EXTRA (14:00, fora da meta)"],
+    ["NOITE (21:40 às 6:00)"],
+    ["ANA", ...datas.map(() => "F")],
+    ["Bia", ...datas.map(() => "CXM")]
+  ]).replace("\uFEFF", "").replace("NATAL", "");
+  const anterior = prepararCsv(csv([["Ana", ...datas.map(() => "06:00")], ["Caio", "F"]]), dez);
+  let publicada;
+  const repo = {
+    ler: () => [{ dados: anterior, versao: 1 }],
+    publicar: (mes, dados) => { publicada = dados; return true; }
+  };
+  const entrada = { mes: dez, csv: arquivo };
+  const previa = await importarEscala(repo, "admin", entrada);
+  assert.equal(previa.aPartirDe, "30/12");
+  assert.deepEqual(previa.alteracoes.incluidas, ["Bia"]);
+  assert.deepEqual(previa.alteracoes.removidas, []);
+  assert.deepEqual(previa.alteracoes.calendario, []);
+  assert.deepEqual(previa.alteracoes.turnos.map(t => t.data), ["30/12", "30/12", "31/12", "31/12"]);
+  assert.equal(publicada, undefined);
+  await importarEscala(repo, "admin", { ...entrada, confirmacao: previa.revisao });
+  assert.deepEqual(publicada.pessoas[0].turnos.slice(-4), ["06:00", "F", "F", "06:00"]);
+  assert.deepEqual(publicada.pessoas[2].turnos.slice(-4), ["", "CXM", "CXM", ""]);
+  assert.deepEqual(publicada.pessoas[1], anterior.pessoas[1]);
+  assert.throws(() => prepararCsv(arquivo.replace("A partir de 30/12", "A partir de 1/1"), dez), /data de início/);
 });
 
 test("compara turnos apagados, funcionários incluídos ou removidos e feriados", () => {

@@ -5,7 +5,8 @@ const MAX_PESSOAS = 200;
 const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const UM_DIA = 86400000;
 const dataCsv = /^(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2}|\d{4}))?$/;
-const setor = /^(manhã|estoque\s*\/\s*loja|tarde|noite)$/i;
+const setor = /^(manhã|estoque\s*\/\s*loja(?: manhã)?|tarde|frentista da tarde|noite)(?: [—–-] .+| \(.+\))?$/i;
+const novaEscala = /\ba partir de (\d{1,2}\/\d{1,2}): nova escala\b/i;
 const cobertura = /^cobertura por dia(?: \(fórmulas\))?$/i;
 const erro = mensagem => new ErroHttp(400, mensagem);
 
@@ -56,7 +57,7 @@ function detectarGrade(csv) {
   throw erro("Não encontrei a linha de datas. Confira se exportou a aba da escala e se o CSV está íntegro.");
 }
 
-export function prepararCsv(csv, mes) {
+function lerCsv(csv, mes) {
   const [ano, numeroMes] = mes.split("-").map(Number);
   const inicio = Date.UTC(ano, numeroMes - 1, 1), proximo = Date.UTC(ano, numeroMes, 1);
   const fim = proximo - UM_DIA;
@@ -117,7 +118,41 @@ export function prepararCsv(csv, mes) {
     nomes.add(chave);
   }
   if (!dados.pessoas.some(p => p.turnos.some(Boolean))) throw erro("Nenhum turno ou folga foi encontrado no CSV.");
-  return dados;
+  const aviso = grade.slice(0, cabecalho).map(row => novaEscala.exec(row[0])).find(Boolean);
+  const aPartirDe = aviso?.[1];
+  if (aPartirDe && !dias.some(d => d.rotulo === aPartirDe && +d.data >= inicio && +d.data < proximo)) {
+    throw erro("A data de início da nova escala precisa pertencer ao mês selecionado.");
+  }
+  return { dados, aPartirDe };
+}
+
+export function prepararCsv(csv, mes) {
+  return lerCsv(csv, mes).dados;
+}
+
+function atualizarTurnos(anterior, nova, aPartirDe, mes) {
+  const inicio = nova.dias.findIndex(d => d.data === aPartirDe);
+  const numeroMes = Number(mes.slice(5));
+  const destinos = new Map(anterior.dias.map((dia, i) => [dia.data, i]));
+  const colunas = [];
+  for (const [i, dia] of nova.dias.entries()) {
+    if (i < inicio || Number(dia.data.split("/")[1]) !== numeroMes) continue;
+    if (!destinos.has(dia.data)) throw erro(`A escala publicada não contém o dia ${dia.data}.`);
+    colunas.push([i, destinos.get(dia.data)]);
+  }
+
+  const pessoas = anterior.pessoas.map(p => ({ ...p, turnos: [...p.turnos] }));
+  const porNome = new Map(pessoas.map(p => [p.nome.toLocaleLowerCase("pt-BR"), p]));
+  for (const pessoa of nova.pessoas) {
+    let alvo = porNome.get(pessoa.nome.toLocaleLowerCase("pt-BR"));
+    if (!alvo) {
+      alvo = { nome: pessoa.nome, turnos: anterior.dias.map(() => "") };
+      pessoas.push(alvo);
+    }
+    for (const [origem, destino] of colunas) alvo.turnos[destino] = pessoa.turnos[origem];
+  }
+  if (pessoas.length > MAX_PESSOAS) throw erro(`A escala excede o limite de ${MAX_PESSOAS} funcionários.`);
+  return { dias: anterior.dias, pessoas };
 }
 
 export function compararEscalas(anterior, nova) {
@@ -146,8 +181,10 @@ export function compararEscalas(anterior, nova) {
 }
 
 export async function importarEscala(publicacoes, usuario, { mes, csv, confirmacao }) {
-  const dados = prepararCsv(csv, mes);
+  const arquivo = lerCsv(csv, mes);
   const [anterior] = await publicacoes.ler([mes]);
+  const aPartirDe = anterior && arquivo.aPartirDe;
+  const dados = aPartirDe ? atualizarTurnos(anterior.dados, arquivo.dados, aPartirDe, mes) : arquivo.dados;
   const versao = anterior?.versao ?? 0;
   const alteracoes = compararEscalas(anterior?.dados ?? { pessoas: [], dias: [] }, dados);
   const precisaPublicar = !anterior || alteracoes.turnos.length > 0 || alteracoes.calendario.length > 0 ||
@@ -163,7 +200,7 @@ export async function importarEscala(publicacoes, usuario, { mes, csv, confirmac
     throw new ErroHttp(409, "Outro administrador atualizou a escala. Confira as alterações novamente.");
   }
   return {
-    mes, revisao, precisaPublicar, publicado: publicar, novoMes: !anterior,
+    mes, revisao, precisaPublicar, publicado: publicar, novoMes: !anterior, aPartirDe,
     pessoas: dados.pessoas.length, dias: dados.dias.length, alteracoes
   };
 }

@@ -193,7 +193,7 @@ function viewImportar() {
       <h2>Antes de publicar</h2>
       <div>${icon("calendar")}<p><b>Confira o mês</b>Inclua todos os dias em ordem, com os dias da semana na linha seguinte.</p></div>
       <div>${icon("grid")}<p><b>Salve uma cópia</b>No Excel, selecione a aba do mês e salve como CSV UTF-8 (.csv).</p></div>
-      <div>${icon("users")}<p><b>Revise a equipe</b>A publicação substitui a escala inteira do mês. Confira os nomes e os turnos na prévia.</p></div>
+      <div>${icon("users")}<p><b>Revise a equipe</b>O CSV substitui o mês inteiro. Se o cabeçalho indicar “A partir de 30/12: nova escala”, a atualização começa na data indicada.</p></div>
     </aside>
   </div></div>`;
 
@@ -205,6 +205,7 @@ function viewImportar() {
   html += `<section class="card importacao" aria-labelledby="resultado-importacao">
     <div class="section-head"><div><h2 id="resultado-importacao" tabindex="-1">${titulo}</h2>
     <p>${cap(MESN[numero - 1])} de ${ano} · ${total} pessoas · ${dias} dias</p></div></div>
+    ${resultado.aPartirDe ? `<p><strong>Turnos a partir de ${esc(resultado.aPartirDe)} até o fim do mês.</strong> Os dias anteriores, os feriados e os funcionários ausentes do CSV ficam como estavam.</p>` : ""}
     ${novoMes ? "<p>Primeira escala deste mês.</p>" : ""}
     ${incluidas.length ? `<p><strong>Incluídos:</strong> ${incluidas.map(esc).join(", ")}</p>` : ""}
     ${removidas.length ? `<p><strong>Removidos da escala:</strong> ${removidas.map(esc).join(", ")}</p>` : ""}
