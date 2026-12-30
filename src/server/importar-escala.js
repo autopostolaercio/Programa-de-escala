@@ -5,6 +5,8 @@ const MAX_PESSOAS = 200;
 const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const UM_DIA = 86400000;
 const dataCsv = /^(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2}|\d{4}))?$/;
+const setor = /^(manhã|estoque\s*\/\s*loja|tarde|noite)$/i;
+const cobertura = /^cobertura por dia(?: \(fórmulas\))?$/i;
 const erro = mensagem => new ErroHttp(400, mensagem);
 
 function separarCsv(texto, separador) {
@@ -64,6 +66,10 @@ export function prepararCsv(csv, mes) {
     datasPossiveis.set(`${d.getUTCDate()}/${d.getUTCMonth() + 1}`, d);
   }
   const { grade, cabecalho } = detectarGrade(csv);
+  const titulo = grade.slice(0, cabecalho).map(row => row[0]).find(c => /^escala [—–-] \p{L}+ \d{4}$/iu.test(c));
+  if (titulo && !titulo.endsWith(String(ano))) {
+    throw erro(`O ano do título da escala não corresponde ao mês selecionado (${mes}).`);
+  }
   const dias = [], colunas = [];
   for (const [i, celula] of grade[cabecalho].entries()) {
     const data = i > 0 && dataCsv.exec(celula);
@@ -88,7 +94,14 @@ export function prepararCsv(csv, mes) {
   }
 
   // O leitor atual já distingue feriados de rótulos como "dez.-26".
-  const linhas = grade.slice(cabecalho + 2).filter(row => row[0]);
+  const linhas = [];
+  for (const row of grade.slice(cabecalho + 2)) {
+    if (!row[0]) continue;
+    // A planilha 5x2 traz uma tabela de totais e uma legenda após a equipe.
+    if (cobertura.test(row[0]) && !colunas.some(i => row[i])) break;
+    if (setor.test(row[0]) && !row.slice(1).some(Boolean)) continue;
+    linhas.push(row);
+  }
   if (!linhas.length || linhas.length > MAX_PESSOAS) throw erro(`Inclua de 1 a ${MAX_PESSOAS} funcionários no CSV.`);
   const gradeLida = [
     ...grade.slice(0, cabecalho).map(row => ["", ...colunas.map(i => row[i] ?? "")]),

@@ -38,6 +38,34 @@ test("rejeita outro mês, datas faltantes ou repetidas e nomes duplicados", () =
   assert.throws(() => prepararCsv(csv().slice(0, -1), dez), /não encontrei/i);
 });
 
+test("importa a escala 5x2 sem setores, totais de folgas, cobertura ou legenda", () => {
+  const dias = Array.from({ length: 31 }, (_, i) => `${i + 1}/1`);
+  const arquivo = [
+    "ESCALA — JANEIRO 2027;;",
+    "Escala 5x2.;;",
+    ["Funcionário", ...dias, "Folgas (mín. 9)", "Dom. folga"].join(";"),
+    ["", ...dias.map(() => "sex")].join(";"),
+    "MANHÃ ;;;",
+    ["Ana", ...dias.map(() => "CXM"), "0", "0"].join(";"),
+    "ESTOQUE / LOJA;;;",
+    "Bia;07:00;F",
+    "TARDE ;;;",
+    "Caio;CXT;Férias",
+    "NOITE ;;;",
+    "Davi;22:00;CXN",
+    ";;;",
+    ["COBERTURA POR DIA (fórmulas)", ...dias.map(() => ""), "Meta"].join(";"),
+    "Caixa manhã (CXM);1;1",
+    "Legenda: " + "texto ".repeat(20),
+    '"Células cinza = escala anterior; nova escala."'
+  ].join("\r\n");
+  const dados = prepararCsv(arquivo, "2027-01");
+  assert.deepEqual(dados.pessoas.map(p => p.nome), ["Ana", "Bia", "Caio", "Davi"]);
+  assert.deepEqual(dados.pessoas[0].turnos, dias.map(() => "CXM"));
+  assert.equal(dados.pessoas[2].turnos[1], "Férias");
+  assert.throws(() => prepararCsv(arquivo, "2028-01"), /ano do título/);
+});
+
 test("compara turnos apagados, funcionários incluídos ou removidos e feriados", () => {
   const antes = prepararCsv(csv(), dez);
   const depois = prepararCsv(csv([["Ana", "", "F", ""], ["Bia", "F"]]).replace("NATAL", "FERIADO"), dez);
