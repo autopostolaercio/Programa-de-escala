@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="240" viewBox="0 0 360 240" fill="none">
+  <defs>
+    <pattern id="pontos" width="10" height="10" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#32866d"/>
+    </pattern>
+    <linearGradient id="painel-papel" x1="0" y1="0" x2=".25" y2="1">
+      <stop stop-color="#bcf1d6"/>
+      <stop offset="1" stop-color="#65b699"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Fundo orgânico e grade de pontos -->
+  <circle cx="184" cy="124" r="98" fill="#063c32"/>
+  <circle cx="184" cy="124" r="112" stroke="#0e5446" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <path fill="url(#pontos)" d="M20 42h64v84H20zM272 94h68v96h-68z"/>
+  <path stroke="#24705b" stroke-width="1.5" stroke-dasharray="5 5" d="M16 184q62 32 150-12t174-96"/>
+
+  <!-- Sombra e quadro principal da escala -->
+  <rect x="74" y="34" width="196" height="162" rx="16" fill="#002d25" opacity=".75"/>
+  <rect x="68" y="28" width="196" height="162" rx="16" fill="#07624f" stroke="#309478" stroke-width="2"/>
+
+  <!-- Cabeçalho do quadro -->
+  <rect x="82" y="42" width="168" height="24" rx="8" fill="#063d35"/>
+  <rect x="92" y="51" width="60" height="6" rx="3" fill="#7ad7b7"/>
+  <rect x="206" y="48" width="34" height="12" rx="6" fill="#ffcc19"/>
+
+  <!-- Linha 1: Turno manhã -->
+  <rect x="82" y="76" width="168" height="30" rx="9" fill="#0b4e40"/>
+  <circle cx="100" cy="91" r="9" fill="#bcf1d6"/>
+  <rect x="116" y="86" width="62" height="5" rx="2.5" fill="#e4fff3"/>
+  <rect x="116" y="94" width="38" height="4" rx="2" fill="#65b699"/>
+  <circle cx="232" cy="91" r="8" fill="#309478"/>
+  <path d="m228.5 91 2.5 2.5 4.5-5" stroke="#e4fff3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Linha 2: Turno tarde (destaque) -->
+  <rect x="82" y="112" width="168" height="30" rx="9" fill="#0f5c4c" stroke="#32866d"/>
+  <circle cx="100" cy="127" r="9" fill="#ffcc19"/>
+  <rect x="116" y="122" width="74" height="5" rx="2.5" fill="#ffffff"/>
+  <rect x="116" y="130" width="44" height="4" rx="2" fill="#ffdd60"/>
+  <circle cx="232" cy="127" r="8" fill="#ffcc19"/>
+  <path d="m228.5 127 2.5 2.5 4.5-5" stroke="#002d25" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Linha 3: Turno noite -->
+  <rect x="82" y="148" width="168" height="30" rx="9" fill="#0b4e40"/>
+  <circle cx="100" cy="163" r="9" fill="#7ad7b7"/>
+  <rect x="116" y="158" width="54" height="5" rx="2.5" fill="#e4fff3"/>
+  <rect x="116" y="166" width="32" height="4" rx="2" fill="#65b699"/>
+  <circle cx="232" cy="163" r="8" fill="#17574b" stroke="#46ac8e" stroke-width="1.5"/>
+
+  <!-- Selo flutuante de horário/turno (esquerda) -->
+  <g transform="rotate(-9 56 90)">
+    <rect x="33" y="67" width="46" height="46" rx="13" fill="#002d25" opacity=".45" transform="translate(3 4)"/>
+    <rect x="33" y="67" width="46" height="46" rx="13" fill="#ffcc19"/>
+    <circle cx="56" cy="90" r="11" stroke="#002d25" stroke-width="2.4"/>
+    <path d="M56 84v6l4 2.5" stroke="#002d25" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Cartão flutuante de resumo de chamada (direita) -->
+  <rect x="218" y="135" width="108" height="74" rx="14" fill="#002d25" opacity=".82"/>
+  <rect x="214" y="130" width="108" height="74" rx="14" fill="url(#painel-papel)" stroke="#e4fff3" stroke-width="1.5"/>
+  <circle cx="242" cy="167" r="15" stroke="#31836b" stroke-width="4.5" opacity=".3"/>
+  <circle cx="242" cy="167" r="15" stroke="#005143" stroke-width="4.5" stroke-dasharray="70 95" stroke-linecap="round" transform="rotate(-90 242 167)"/>
+  <circle cx="242" cy="167" r="4" fill="#ffcc19"/>
+  <rect x="266" y="156" width="40" height="7" rx="3.5" fill="#002d25"/>
+  <rect x="266" y="168" width="28" height="5" rx="2.5" fill="#115d4d"/>
+  <rect x="266" y="178" width="34" height="5" rx="2.5" fill="#31836b"/>
+
+  <!-- Detalhes luminosos -->
+  <path stroke="#ffcc19" stroke-linecap="round" stroke-width="2.5" d="m42 36 7 5m2-19 4 10m-21 16 8 2m254-12h12m-6-6v12"/>
+  <circle cx="294" cy="48" r="3.5" fill="#7ad7b7"/>
+  <circle cx="48" cy="164" r="5" stroke="#46ac8e" stroke-width="2"/>
+  <circle cx="192" cy="212" r="3" fill="#ffcc19"/>
+</svg>
